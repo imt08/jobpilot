@@ -1,0 +1,35 @@
+name: Something's broken
+description: A command failed, a job came out wrong, or something didn't work as expected.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks! Please **don't paste your resume, phone number, email or salary** here - this is shared with everyone using JobPilot."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      placeholder: e.g. /run stopped after finding jobs and said "Could not convert .docx to PDF"
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+  - type: dropdown
+    id: command
+    attributes:
+      label: Which command were you using?
+      options: [/setup, /run, /review (review page), /apply, /status, /usage-report, /add-source, Something else]
+    validations: {required: true}
+  - type: dropdown
+    id: os
+    attributes:
+      label: Your computer
+      options: [Windows, Mac, Linux]
+    validations: {required: true}
+  - type: textarea
+    id: details
+    attributes:
+      label: Error message or screenshot (optional)
+      description: Paste the error Claude showed, or drag a screenshot here. Blur out personal details first.

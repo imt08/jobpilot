@@ -1,0 +1,16 @@
+name: General feedback
+description: How is it going? What's good, confusing or annoying?
+title: "[Feedback] "
+labels: [feedback]
+body:
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your feedback
+      placeholder: e.g. The cover letters are good but too long; the review page was easy to use
+    validations: {required: true}
+  - type: dropdown
+    id: helpful
+    attributes:
+      label: Overall, is it helping your job search?
+      options: [A lot, Somewhat, Not yet, Too early to say]

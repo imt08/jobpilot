@@ -1,0 +1,15 @@
+name: Idea or request
+description: A new feature, a job site to add, or something that would make it easier to use.
+title: "[Idea] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      placeholder: e.g. Add Wellfound as a job source / show salary in the job list
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help you?

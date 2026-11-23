@@ -6,7 +6,7 @@ run entirely from Claude Code (VS Code extension or terminal) on their Claude su
 ## How it is organized
 - `jobpilot/` Python package; the CLI is `uv run jobpilot <command>` (if `uv` isn't on PATH, use
   `~/.local/bin/uv` or `%USERPROFILE%\.local\bin\uv.exe`). Code owns ordering, state and validation.
-- `.claude/skills/` the user-facing commands: /setup, /run, /review, /apply, /status, /usage-report, /add-source.
+- `.claude/skills/` the user-facing commands: /setup, /run, /review, /apply, /status, /usage-report, /add-source, /feedback.
 - `.claude/agents/job-processor.md` the per-job agent used by /run (one agent per job, runs on Sonnet).
 - `config/` shipped defaults (sources, company career boards, big-company list, pricing).
 - `profile/` the user's resumes, knowledge base, preferences, source choices. PRIVATE, git-ignored.
