@@ -1,0 +1,53 @@
+# Always flagged BIG_CO (you apply to these yourself). Matching ignores "Pvt Ltd", "India", etc.
+# Companies not listed are classified by employee count (preferences.yaml -> flags).
+- Google
+- Microsoft
+- Amazon
+- Meta
+- Apple
+- Netflix
+- Adobe
+- Salesforce
+- Oracle
+- SAP
+- IBM
+- Intel
+- Nvidia
+- Qualcomm
+- Cisco
+- Uber
+- Atlassian
+- Walmart
+- Walmart Global Tech
+- Flipkart
+- Swiggy
+- Zomato
+- Eternal
+- Paytm
+- PhonePe
+- Razorpay
+- Meesho
+- CRED
+- Myntra
+- Ola
+- Infosys
+- TCS
+- Tata Consultancy Services
+- Wipro
+- HCLTech
+- HCL Technologies
+- Tech Mahindra
+- Accenture
+- Deloitte
+- Capgemini
+- Cognizant
+- Goldman Sachs
+- JPMorgan Chase
+- Morgan Stanley
+- American Express
+- Visa
+- Mastercard
+- Intuit
+- PayPal
+- Zoho
+- Freshworks

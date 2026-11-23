@@ -1,0 +1,9 @@
+# Your base resumes, best first. Claude picks the best one per job and tailors it.
+# Prefer .docx (Word) or .tex (LaTeX) - PDFs can be sent but not edited.
+# - file: backend_resume.docx
+#   rank: 1
+#   use_for: [backend, platform, infra]
+#   notes: "my main resume"
+# - file: ml_resume.docx
+#   rank: 2
+#   use_for: [ml, data]

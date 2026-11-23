@@ -1,0 +1,52 @@
+# Job sources. Users pick theirs during /setup (saved to profile/sources.yaml, which overrides this).
+# status: working = tested & reliable | browser = needs a real browser window | planned = not built yet (/add-source)
+ats_boards:
+  enabled: true
+  status: working
+  method: api
+  note: "Company career pages on Greenhouse/Lever/Ashby (official public APIs). Company list: config/companies.yaml"
+instahyre:
+  enabled: true
+  status: working
+  method: api
+  per_query: 40
+cutshort:
+  enabled: true
+  status: working
+  method: scrape
+  max_details: 20
+yc_jobs:
+  enabled: true
+  status: working
+  method: scrape
+  note: "YC startups hiring in India - every result is a startup"
+linkedin:
+  enabled: false
+  status: working
+  method: scrape
+  pages_per_query: 1
+  note: "Logged-out public listings only (no account used). LinkedIn's terms disallow scraping - opt in knowingly."
+naukri:
+  enabled: false
+  status: browser
+  method: browser
+  headless: false
+  days: 7
+  note: "Opens a browser window. Naukri blocks plain requests; may show a captcha the first time."
+wellfound:
+  enabled: false
+  status: planned
+  note: "Cloudflare-protected; needs a browser-based source. Ask Claude: /add-source wellfound"
+indeed:
+  enabled: false
+  status: planned
+  note: "Blocks plain requests; needs a browser-based source."
+foundit:
+  enabled: false
+  status: planned
+hirist:
+  enabled: false
+  status: planned
+iimjobs:
+  enabled: false
+  status: planned

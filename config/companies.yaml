@@ -1,0 +1,21 @@
+# Companies whose career boards are read directly (verified working Nov 2026).
+# ats: greenhouse | lever | ashby ; token = the board name in the careers URL.
+# Add more in profile/companies.yaml (same format) or ask Claude: "add <company> careers page".
+- {name: Groww, ats: greenhouse, token: groww}
+- {name: Razorpay, ats: greenhouse, token: razorpaysoftwareprivatelimited}
+- {name: InMobi, ats: greenhouse, token: inmobi}
+- {name: Druva, ats: greenhouse, token: druva}
+- {name: slice, ats: greenhouse, token: slice}
+- {name: Observe.AI, ats: greenhouse, token: observeai}
+- {name: Clear (ClearTax), ats: greenhouse, token: clear}
+- {name: Meesho, ats: lever, token: meesho}
+- {name: CRED, ats: lever, token: cred}
+- {name: Zeta, ats: lever, token: zeta}
+- {name: Paytm, ats: lever, token: paytm}
+- {name: Mindtickle, ats: lever, token: mindtickle}
+- {name: FamPay, ats: lever, token: fampay}
+- {name: SpotDraft, ats: ashby, token: spotdraft}
+- {name: Sarvam AI, ats: ashby, token: sarvam}
+- {name: Atlan, ats: ashby, token: atlan}
+- {name: Composio, ats: ashby, token: composio}
+- {name: Navi, ats: ashby, token: navi}

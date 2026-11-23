@@ -1,0 +1,2 @@
+{ "permissions": { "allow": ["Bash(uv run jobpilot *)", "PowerShell(uv run jobpilot *)", "WebSearch", "WebFetch",
+  "Edit(/workspace/**)", "Write(/workspace/**)", "Edit(/profile/**)", "Write(/profile/**)"] } }

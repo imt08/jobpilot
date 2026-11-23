@@ -1,0 +1,17 @@
+search:
+  keywords: ["backend engineer", "software engineer"]
+  locations: ["Bangalore", "Remote"]
+  experience_years: 3
+  include_title_words: ["engineer", "developer", "sde", "backend"]
+  exclude_title_words: ["intern", "manager", "director", "principal", "staff", "lead", "sales", "qa", "test", "sdet", "android", "ios", "frontend", "data scientist"]
+  exclude_companies: []
+  max_age_days: 21
+limits:
+  max_new_jobs_per_run: 4
+  max_parallel_agents: 2
+  min_fit_score: 55
+flags:
+  big_company_min_employees: 1000
+  startup_max_employees: 100
+  startup_stages: [pre-seed, seed, series a]
+  big_companies_extra: []

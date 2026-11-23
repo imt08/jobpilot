@@ -1,0 +1,251 @@
+"""Command line used by the Claude Code skills (users never need to type these)."""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+
+from . import config, paths, pipeline, resume, store, usage
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+
+def cmd_doctor(a):
+    ok = True
+
+    def line(good, label, fix=""):
+        nonlocal ok
+        ok &= bool(good) or fix.startswith("(optional)")
+        print(f"[{'ok' if good else '--'}] {label}" + ("" if good else f"  -> {fix}"))
+
+    line(sys.version_info >= (3, 10), f"Python {sys.version.split()[0]}", "needs Python 3.10+")
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            pw.chromium.launch().close()
+        line(True, "Chromium (for PDFs + browser sources)")
+    except Exception as e:
+        line(False, "Chromium (for PDFs + browser sources)", f"run: uv run playwright install chromium ({str(e)[:80]})")
+    w, so = resume.has_word(), resume._soffice()
+    line(w or so, f"Word->PDF converter ({'Microsoft Word' if w else 'LibreOffice' if so else 'none'})",
+         "install LibreOffice (free) or Microsoft Word - needed for .docx resumes")
+    has_tex = any(p.suffix == ".tex" for p in paths.RESUMES.glob("*"))
+    line(resume.tectonic() or not has_tex, f"LaTeX (Tectonic) {'- needed: you have .tex resumes' if has_tex else ''}".strip(),
+         "run setup again with LaTeX support" if has_tex else "(optional) only for .tex resumes")
+    res = resume.base_resumes()
+    line(bool(res), f"Resumes in profile/resumes: {len(res)}", "add your resume(s) - run /setup")
+    kb = list(paths.KB.glob("*.md"))
+    filled = [p for p in kb if "TODO" not in p.read_text(encoding="utf-8")]
+    line(len(kb) > 0 and len(filled) == len(kb), f"Knowledge base: {len(filled)}/{len(kb)} files filled in",
+         "finish the knowledge base - run /setup")
+    line((paths.PROFILE / "preferences.yaml").exists(), "Preferences (profile/preferences.yaml)", "run /setup")
+    en = [k for k, v in config.sources().items() if v.get("enabled")]
+    line(bool(en), f"Enabled sources: {', '.join(en) or 'none'}", "pick sources - run /setup")
+    print("\nREADY" if ok else "\nNOT READY - fix the items marked --")
+
+
+def cmd_init_profile(a):
+    paths.ensure_dirs()
+    src = paths.EXAMPLES / "sample_profile" if a.sample else paths.TEMPLATES / "profile"
+    copied = []
+    for f in src.rglob("*"):
+        if f.is_file():
+            dst = paths.PROFILE / f.relative_to(src)
+            if dst.exists() and not a.force:
+                continue
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(f, dst)
+            copied.append(str(dst.relative_to(paths.ROOT)))
+    if not (paths.PROFILE / "sources.yaml").exists():
+        default = config.load_yaml(paths.CONFIG / "sources.yaml", {})
+        config.save_yaml(paths.PROFILE / "sources.yaml", {k: {"enabled": bool(v.get("enabled"))} for k, v in default.items()
+                                                          if v.get("status") != "planned"})
+        copied.append("profile/sources.yaml")
+    print("created:\n  " + "\n  ".join(copied) if copied else "profile already exists (use --force to overwrite)")
+
+
+def cmd_discover(a):
+    paths.ensure_dirs()
+    res = __import__("jobpilot.discover", fromlist=["run"]).run(limit=a.limit, only=a.only, dry_run=a.dry_run)
+    print(json.dumps({k: (v if k != "created" else len(v)) for k, v in res.items()}, indent=1))
+    if a.dry_run:
+        print("\n".join(res["created"]))
+
+
+def cmd_next(a):
+    todo = pipeline.pending(a.limit)
+    print(json.dumps(todo, indent=1))
+
+
+def cmd_brief(a):
+    print(pipeline.brief(a.job_id))
+
+
+def cmd_complete(a):
+    ok, msgs = pipeline.complete(a.job_id, a.step)
+    print(("OK: " if ok else "NOT ACCEPTED - fix these and run the same command again:\n- ") + "\n- ".join(msgs))
+    s = store.load(a.job_id)
+    if not ok and s["attempts"].get(a.step, 0) >= 3:
+        pipeline.fail(a.job_id, f"{a.step} failed validation repeatedly: " + " | ".join(msgs))
+        print("Job moved to needs_attention.")
+    sys.exit(0 if ok else 1)
+
+
+def cmd_fail(a):
+    pipeline.fail(a.job_id, a.reason)
+    print("marked needs_attention")
+
+
+def cmd_retry(a):
+    pipeline.retry(a.job_id)
+    print("requeued")
+
+
+def cmd_status(a):
+    jobs = store.all_jobs()
+    counts: dict[str, int] = {}
+    for j in jobs:
+        counts[j["stage"]] = counts.get(j["stage"], 0) + 1
+    run = store.current_run()
+    if a.json:
+        print(json.dumps({"counts": counts, "run": run}, indent=1))
+        return
+    print(f"Run: {run['id'] if run else 'none'}  phase: {run.get('phase') if run else '-'}"
+          f"{'  (finished)' if run and run.get('finished_at') else ''}")
+    for st in store.ALL_STAGES:
+        if counts.get(st):
+            print(f"  {st:<18} {counts[st]}")
+    att = [j for j in jobs if j["stage"] == store.NEEDS_ATTENTION]
+    for j in att:
+        print(f"  ! {j['id']}: {j.get('error', '')[:160]}")
+    due = sorted((j for j in jobs if j.get("next_action_date")), key=lambda j: j["next_action_date"])[:5]
+    if due:
+        print("Upcoming next steps:")
+        for j in due:
+            print(f"  {j['next_action_date']}  {j['company']} - {j.get('next_action', '')}")
+
+
+def cmd_run_start(a):
+    r = store.current_run()
+    if r and not r.get("finished_at") and not a.force:
+        print(f"Resuming unfinished run {r['id']} (pass --force to start fresh)")
+        return
+    r = store.start_run()
+    print(f"Started run {r['id']}")
+
+
+def cmd_run_end(a):
+    run = store.current_run()
+    if not run:
+        print("no run")
+        return
+    jobs = [j for j in store.all_jobs() if j.get("run_id") == run["id"]]
+    entry = usage.record_run(run)
+    by = lambda st: [j for j in jobs if j["stage"] == st]
+    lines = [f"# Run {run['id']} digest", ""]
+    disc = run.get("discovery") or {}
+    if disc:
+        lines.append("**Sources:** " + ", ".join(
+            f"{k} {v.get('kept', 0)}/{v.get('found', 0)}" if "error" not in v else f"{k} FAILED" for k, v in disc.get("sources", {}).items()))
+        lines.append(f"New jobs saved: {len(disc.get('created', []))} · filtered out: {disc.get('filtered_out', 0)} · duplicates: {disc.get('duplicates', 0)}")
+    ready = by(store.READY)
+    for flag, label in (("AUTO", "Ready to approve"), ("STARTUP", "Startups - email the founder"), ("BIG_CO", "Big companies - apply yourself")):
+        js = [j for j in ready if j.get("flag") == flag]
+        if js:
+            lines += ["", f"## {label} ({len(js)})"] + [f"- {j['company']} - {j['title']} (fit {j.get('fit')})" for j in js]
+    lf = by(store.LOW_FIT)
+    if lf:
+        lines += ["", f"## Skipped as low fit ({len(lf)})"] + [f"- {j['company']} - {j['title']} (fit {j.get('fit')})" for j in lf]
+    na = [j for j in jobs if j["stage"] in (store.NEEDS_ATTENTION, store.NEW, store.ANALYZED)]
+    if na:
+        lines += ["", f"## Not finished ({len(na)})"] + [f"- {j['company']} - {j['title']}: {j['stage']} {j.get('error', '')}" for j in na]
+    errs = disc.get("errors") or []
+    if errs:
+        lines += ["", "## Problems"] + [f"- {e}" for e in errs[:15]]
+    c, ag = entry["coordinator"], entry["agents"]
+    lines += ["", "## Usage", f"- Job agents: ~${ag['usd']:.2f} API-equivalent for {entry['jobs']} job(s)"
+              + (f" (~${ag['usd'] / entry['jobs']:.2f}/job)" if entry["jobs"] else ""),
+              f"- Coordinator: ~${c['usd']:.2f}", "- Pro/Max plans aren't billed per token; see /usage for your remaining allowance."]
+    text = "\n".join(lines)
+    (paths.RUNS / f"{run['id']}-digest.md").write_text(text, encoding="utf-8")
+    store.update_run(finished_at=store.now(), phase="finished")
+    store.event("run_end", run=run["id"])
+    print(text)
+
+
+def cmd_usage(a):
+    since = None
+    if a.run:
+        run = store.current_run()
+        since = run.get("started_epoch") if run else None
+    print(usage.report(since))
+
+
+def cmd_estimate(a):
+    n = a.jobs or config.preferences()["limits"]["max_new_jobs_per_run"]
+    e = usage.estimate(n)
+    print(f"Estimate for {n} job(s) - based on {e['basis']}:\n"
+          f"  per job: ~${e['per_job_usd']} API-equivalent (~{usage.fmt_tokens(e['per_job_tokens'])} tokens, mostly cache reads)\n"
+          f"  run overhead: ~${e['run_overhead_usd']}\n  total: ~${e['total_usd']}\n"
+          f"On Pro/Max you're not charged per token; big runs can hit the plan's 5-hour limit - check /usage.")
+
+
+def cmd_resume(a):
+    if a.action == "dump":
+        resume.main_dump(a.path)
+    elif a.action == "list":
+        print(json.dumps(resume.base_resumes(), indent=1))
+
+
+def cmd_review(a):
+    from .review_server import serve
+    serve(a.port, not a.no_browser)
+
+
+def cmd_sources(a):
+    for k, v in config.sources().items():
+        print(f"{'ON ' if v.get('enabled') else 'off'}  {k:<12} {v.get('status', ''):<8} {v.get('note', '')}")
+
+
+def cmd_apply_queue(a):
+    q = [j for j in store.all_jobs() if j["stage"] == store.APPROVED]
+    print(json.dumps([{"id": j["id"], "company": j["company"], "title": j["title"], "apply_url": j.get("apply_url"),
+                       "folder": str(store.job_dir(j["id"]).relative_to(paths.ROOT))} for j in q], indent=1))
+
+
+def cmd_set_stage(a):
+    s = store.load(a.job_id)
+    store.set_stage(s, a.stage, a.note or "", **({"applied_at": store.now()} if a.stage == store.APPLIED else {}))
+    print(f"{a.job_id} -> {a.stage}")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="jobpilot")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("doctor").set_defaults(f=cmd_doctor)
+    x = sub.add_parser("init-profile"); x.add_argument("--sample", action="store_true"); x.add_argument("--force", action="store_true"); x.set_defaults(f=cmd_init_profile)
+    x = sub.add_parser("discover"); x.add_argument("--limit", type=int); x.add_argument("--only", nargs="*"); x.add_argument("--dry-run", action="store_true"); x.set_defaults(f=cmd_discover)
+    x = sub.add_parser("next"); x.add_argument("--limit", type=int); x.set_defaults(f=cmd_next)
+    x = sub.add_parser("brief"); x.add_argument("job_id"); x.set_defaults(f=cmd_brief)
+    x = sub.add_parser("complete"); x.add_argument("job_id"); x.add_argument("step", choices=["analyze", "tailor"]); x.set_defaults(f=cmd_complete)
+    x = sub.add_parser("fail"); x.add_argument("job_id"); x.add_argument("reason"); x.set_defaults(f=cmd_fail)
+    x = sub.add_parser("retry"); x.add_argument("job_id"); x.set_defaults(f=cmd_retry)
+    x = sub.add_parser("status"); x.add_argument("--json", action="store_true"); x.set_defaults(f=cmd_status)
+    x = sub.add_parser("run-start"); x.add_argument("--force", action="store_true"); x.set_defaults(f=cmd_run_start)
+    sub.add_parser("run-end").set_defaults(f=cmd_run_end)
+    x = sub.add_parser("usage"); x.add_argument("--run", action="store_true", help="only the current/last run"); x.set_defaults(f=cmd_usage)
+    x = sub.add_parser("estimate"); x.add_argument("--jobs", type=int); x.set_defaults(f=cmd_estimate)
+    x = sub.add_parser("resume"); x.add_argument("action", choices=["dump", "list"]); x.add_argument("path", nargs="?"); x.set_defaults(f=cmd_resume)
+    x = sub.add_parser("review"); x.add_argument("--port", type=int, default=8765); x.add_argument("--no-browser", action="store_true"); x.set_defaults(f=cmd_review)
+    sub.add_parser("sources").set_defaults(f=cmd_sources)
+    sub.add_parser("apply-queue").set_defaults(f=cmd_apply_queue)
+    x = sub.add_parser("set-stage"); x.add_argument("job_id"); x.add_argument("stage", choices=store.ALL_STAGES); x.add_argument("--note"); x.set_defaults(f=cmd_set_stage)
+    a = p.parse_args(argv)
+    a.f(a)
+
+
+if __name__ == "__main__":
+    main()

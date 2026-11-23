@@ -1,0 +1,15 @@
+---
+name: usage-report
+description: Show how much Claude usage the job runs consumed (measured from Claude Code's session logs) and estimate the next run. Use for /usage-report, "how much does this cost", "how much usage per job".
+---
+
+# Usage report
+
+1. `uv run jobpilot usage --run` (last run) and `uv run jobpilot usage` (all time for this project).
+2. `uv run jobpilot estimate` for the next run.
+3. Explain in plain words:
+   - Numbers are measured from Claude Code's own logs, shown as "API-equivalent $" for scale.
+   - On a Pro/Max subscription nothing is billed per token; usage counts toward the plan's rolling limits
+     (check with Claude Code's `/usage`).
+   - Levers: fewer jobs per run (`max_new_jobs_per_run`), a higher `min_fit_score` (low-fit jobs stop
+     before tailoring), tighter keywords. Job agents run on Sonnet to keep usage low.

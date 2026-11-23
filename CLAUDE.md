@@ -1,0 +1,22 @@
+# JobPilot - instructions for Claude
+
+This project helps a (usually non-technical) person find jobs in India and prepare tailored applications,
+run entirely from Claude Code (VS Code extension or terminal) on their Claude subscription - no API key.
+
+## How it is organized
+- `jobpilot/` Python package; the CLI is `uv run jobpilot <command>` (if `uv` isn't on PATH, use
+  `~/.local/bin/uv` or `%USERPROFILE%\.local\bin\uv.exe`). Code owns ordering, state and validation.
+- `.claude/skills/` the user-facing commands: /setup, /run, /review, /apply, /status, /usage-report, /add-source.
+- `.claude/agents/job-processor.md` the per-job agent used by /run (one agent per job, runs on Sonnet).
+- `config/` shipped defaults (sources, company career boards, big-company list, pricing).
+- `profile/` the user's resumes, knowledge base, preferences, source choices. PRIVATE, git-ignored.
+- `workspace/` jobs, run logs, digests. PRIVATE, git-ignored.
+
+## Rules
+- Never commit or share anything in `profile/` or `workspace/`. Never send the user's personal data anywhere
+  except the application forms the user approved.
+- Facts about the user come only from `profile/`. Never invent experience, numbers or skills.
+- Job state only moves through `uv run jobpilot complete|fail|retry|set-stage` - never edit state.json by hand.
+- Nothing is submitted to an employer unless the user approved that job on the review page.
+- Talk to the user in plain language; they may not be technical. Don't show raw JSON unless asked.
+- See DESIGN.md for the architecture.

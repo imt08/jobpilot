@@ -1,0 +1,4 @@
+- file: backend_resume.docx
+  rank: 1
+  use_for: [backend, platform, payments, infra]
+  notes: "Sample resume (fictional person) for testing"

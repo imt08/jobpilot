@@ -1,0 +1,8 @@
+# Personal data - never commit
+/profile/
+/workspace/
+# Tooling
+.venv/
+__pycache__/
+*.pyc
+.tools/

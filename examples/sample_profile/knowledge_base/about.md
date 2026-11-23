@@ -1,0 +1,15 @@
+# About me
+- Full name: Aarav Mehta
+- Email: aarav.mehta.dev@example.com
+- Phone: +91 98765 43210
+- City / willing to relocate to: Bengaluru; open to Pune or Hyderabad
+- LinkedIn: linkedin.com/in/aarav-mehta-example
+- GitHub: github.com/aarav-example
+- Total experience (years): 3.5
+- Current company & title: PayStream Technologies - Software Engineer II
+- Current CTC (LPA): 24
+- Expected CTC (LPA): 32-36
+- Notice period (days): 60, can be bought out
+- Work authorization: Indian citizen
+- Preferred work mode: hybrid or remote
+- Languages: English, Hindi, Kannada
