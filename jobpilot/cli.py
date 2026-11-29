@@ -36,14 +36,14 @@ def cmd_doctor(a):
     line(resume.tectonic() or not has_tex, f"LaTeX (Tectonic) {'- needed: you have .tex resumes' if has_tex else ''}".strip(),
          "run setup again with LaTeX support" if has_tex else "(optional) only for .tex resumes")
     res = resume.base_resumes()
-    line(bool(res), f"Resumes in profile/resumes: {len(res)}", "add your resume(s) - run /setup")
+    line(bool(res), f"Resumes in profile/resumes: {len(res)}", "add your resume(s) - run /job-setup")
     kb = list(paths.KB.glob("*.md"))
     filled = [p for p in kb if "TODO" not in p.read_text(encoding="utf-8")]
     line(len(kb) > 0 and len(filled) == len(kb), f"Knowledge base: {len(filled)}/{len(kb)} files filled in",
-         "finish the knowledge base - run /setup")
-    line((paths.PROFILE / "preferences.yaml").exists(), "Preferences (profile/preferences.yaml)", "run /setup")
+         "finish the knowledge base - run /job-setup")
+    line((paths.PROFILE / "preferences.yaml").exists(), "Preferences (profile/preferences.yaml)", "run /job-setup")
     en = [k for k, v in config.sources().items() if v.get("enabled")]
-    line(bool(en), f"Enabled sources: {', '.join(en) or 'none'}", "pick sources - run /setup")
+    line(bool(en), f"Enabled sources: {', '.join(en) or 'none'}", "pick sources - run /job-setup")
     print("\nREADY" if ok else "\nNOT READY - fix the items marked --")
 
 

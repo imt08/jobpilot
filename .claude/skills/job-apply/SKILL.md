@@ -1,14 +1,14 @@
 ---
-name: apply
-description: Submit the applications the user approved on the review page. Uses browser-control tools when available to fill and submit forms; otherwise walks the user through it. Use for /apply, "submit my approved applications".
+name: job-apply
+description: Submit the applications the user approved on the review page. Uses browser-control tools when available to fill and submit forms; otherwise walks the user through it. Use for /job-apply, "submit my approved applications".
 ---
 
-# /apply - submit approved applications
+# /job-apply - submit approved applications
 
 Only jobs the user approved on the review page are touched. Never apply to anything else.
 
 1. `uv run jobpilot apply-queue` -> approved jobs (id, company, apply_url, folder). If empty, tell the user
-   to approve jobs in /review first. Stop.
+   to approve jobs in /job-review first. Stop.
 2. Tell the user how many will be submitted and go one job at a time:
    `uv run jobpilot set-stage <id> applying`.
 
@@ -29,4 +29,4 @@ answers.md / about.md, adapted to this company). When they say it's submitted:
 `uv run jobpilot set-stage <id> applied --note "submitted by user"`.
 Mention once that installing Claude in Chrome lets Claude fill these forms itself.
 
-3. Finish with a short list: applied / needs you (with the reason) and suggest `/review` to see them.
+3. Finish with a short list: applied / needs you (with the reason) and suggest `/job-review` to see them.

@@ -1,5 +1,5 @@
-# Job sources. Users pick theirs during /setup (saved to profile/sources.yaml, which overrides this).
-# status: working = tested & reliable | browser = needs a real browser window | planned = not built yet (/add-source)
+# Job sources. Users pick theirs during /job-setup (saved to profile/sources.yaml, which overrides this).
+# status: working = tested & reliable | browser = needs a real browser window | planned = not built yet (/job-add-source)
 ats_boards:
   enabled: true
   status: working
@@ -36,7 +36,7 @@ naukri:
 wellfound:
   enabled: false
   status: planned
-  note: "Cloudflare-protected; needs a browser-based source. Ask Claude: /add-source wellfound"
+  note: "Cloudflare-protected; needs a browser-based source. Ask Claude: /job-add-source wellfound"
 indeed:
   enabled: false
   status: planned

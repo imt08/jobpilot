@@ -10,7 +10,7 @@ body:
     id: what
     attributes:
       label: What happened?
-      placeholder: e.g. /run stopped after finding jobs and said "Could not convert .docx to PDF"
+      placeholder: e.g. /job-find stopped after finding jobs and said "Could not convert .docx to PDF"
     validations: {required: true}
   - type: textarea
     id: expected
@@ -20,7 +20,7 @@ body:
     id: command
     attributes:
       label: Which command were you using?
-      options: [/setup, /run, /review (review page), /apply, /status, /usage-report, /add-source, Something else]
+      options: [/job-setup, /job-find, /job-review (review page), /job-apply, /job-status, /job-usage, /job-add-source, Something else]
     validations: {required: true}
   - type: dropdown
     id: os

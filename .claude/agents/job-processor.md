@@ -1,6 +1,6 @@
 ---
 name: job-processor
-description: Processes ONE job end to end - reads the scraped JD, researches the company, scores fit, flags it, tailors the resume and writes the cover letter (and founder email for startups). Used by /run; give it exactly one job id.
+description: Processes ONE job end to end - reads the scraped JD, researches the company, scores fit, flags it, tailors the resume and writes the cover letter (and founder email for startups). Used by /job-find; give it exactly one job id.
 tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell, WebSearch, WebFetch
 model: sonnet
 ---

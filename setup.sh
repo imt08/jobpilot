@@ -30,4 +30,4 @@ fi
 
 step "Preparing your profile folder"; uv run jobpilot init-profile
 step "Checking everything"; uv run jobpilot doctor
-echo; echo "Setup finished. Back in Claude Code, type /setup to continue."
+echo; echo "Setup finished. Back in Claude Code, type /job-setup to continue."

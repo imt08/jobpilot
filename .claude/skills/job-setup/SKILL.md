@@ -1,9 +1,9 @@
 ---
-name: setup
-description: First-time setup and profile changes - installs requirements, imports the user's resumes, builds their knowledge base by reading the resumes and interviewing them, sets job preferences and job sources. Use for /setup, "set me up", "update my profile/preferences/sources", "add a resume".
+name: job-setup
+description: First-time setup and profile changes - installs requirements, imports the user's resumes, builds their knowledge base by reading the resumes and interviewing them, sets job preferences and job sources. Use for /job-setup, "set me up", "update my profile/preferences/sources", "add a resume".
 ---
 
-# /setup - get a new user ready (assume they are not technical)
+# /job-setup - get a new user ready (assume they are not technical)
 
 Talk in plain language, one small step at a time. Never ask them to open a terminal - you run everything.
 Ask at most 3-4 questions per message. Skip steps that are already done (`uv run jobpilot doctor` shows them).
@@ -52,10 +52,10 @@ Run `uv run jobpilot sources`, explain each in one line, and ask which to use. D
 pages, Instahyre, Cutshort, YC startups. Opt-in with the caveat:
 - LinkedIn: public listings only, no login used; LinkedIn's terms disallow scraping.
 - Naukri: opens a visible browser window during searches; may need a one-time captcha.
-Sites marked `planned` aren't built yet - offer `/add-source <site>`.
+Sites marked `planned` aren't built yet - offer `/job-add-source <site>`.
 They can also add companies whose careers pages to watch ("add Postman's careers page").
 
 ## 7. Check and hand over
 - `uv run jobpilot doctor` must end in READY; fix anything marked `--`.
 - `uv run jobpilot estimate` - tell them the expected usage per run in one line.
-- Finish with: "You're set. Type **/run** to find and prepare jobs, then **/review** to approve them."
+- Finish with: "You're set. Type **/job-find** to find and prepare jobs, then **/job-review** to approve them."

@@ -14,7 +14,7 @@ defaults:
     cache_write: 60000
     cache_read: 700000
     output: 15000
-  per_run:          # the coordinator (your chat session) overhead per /run
+  per_run:          # the coordinator (your chat session) overhead per /job-find
     model: claude-opus-5-5
     input: 3000
     cache_write: 40000

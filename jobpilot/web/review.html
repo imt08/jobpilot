@@ -213,14 +213,14 @@ details summary{cursor:pointer;color:var(--ink-2);font-weight:500}
 <script>
 const QUEUES=[
  {k:"review",label:"To review",desc:"Ready for your decision",stages:["ready_for_review","needs_you"],attn:true},
- {k:"approved",label:"Claude will apply",desc:"Submitted when you run /apply",stages:["approved","applying"]},
+ {k:"approved",label:"Claude will apply",desc:"Submitted when you run /job-apply",stages:["approved","applying"]},
  {k:"self",label:"You'll apply",desc:"Apply or email them yourself",stages:["self_apply"]},
  {k:"applied",label:"Applied",desc:"Track replies and interviews",stages:["applied","interview","offer","rejected"]},
  {k:"working",label:"Being prepared",desc:"Claude is still working on these",stages:["new","analyzed","needs_attention"]},
  {k:"closed",label:"Skipped",desc:"Low fit or dismissed",stages:["low_fit","dismissed"]},
 ];
 const FLAGS={
- AUTO:{name:"Apply via Claude",color:"var(--auto)",why:"A good match at a company that's fine to apply to directly. Approve it and Claude submits the application when you run /apply."},
+ AUTO:{name:"Apply via Claude",color:"var(--auto)",why:"A good match at a company that's fine to apply to directly. Approve it and Claude submits the application when you run /job-apply."},
  BIG_CO:{name:"Big company",color:"var(--big)",why:"A large company, so you'll want to apply yourself (and look for a referral). Your tailored resume and cover letter are ready below."},
  STARTUP:{name:"Early-stage startup",color:"var(--start)",why:"An early-stage startup. A short personal email to a founder usually works better than the form, so a draft is below."},
  SKIP:{name:"Not a match",color:"var(--ink-3)",why:"Claude thinks this one isn't a good match."},
@@ -269,7 +269,7 @@ function renderMeta(){
   const working=(c.new||0)+(c.analyzed||0);
   $("#meta").innerHTML=[
     working&&!r.finished_at?`<span class="live">Claude is preparing ${working} job${working>1?"s":""}</span>`:"",
-    r.id?`<span>Last search: <b>${esc(fmtDate(r.started_at))}</b></span>`:`<span>No searches yet. Type <b>/run</b> in Claude Code</span>`,
+    r.id?`<span>Last search: <b>${esc(fmtDate(r.started_at))}</b></span>`:`<span>No searches yet. Type <b>/job-find</b> in Claude Code</span>`,
     e.total_usd!=null?`<span title="Measured from your past runs. On a Pro/Max plan you aren't billed per job; this counts toward your plan's usage limit.">Next run: about <b>$${e.total_usd}</b> of usage (${e.jobs} jobs)</span>`:"",
   ].filter(Boolean).join("");
 }
@@ -299,7 +299,7 @@ function renderList(){
   const v=visible();
   if(!v.find(j=>j.id===S.sel))S.sel=v[0]?.id||null;
   $("#list").innerHTML=v.length?v.map(rowHTML).join(""):
-    `<div class="empty"><h2>Nothing here</h2><div>${S.queue==="review"?"You're all caught up. Type <code>/run</code> in Claude Code to find new jobs.":
+    `<div class="empty"><h2>Nothing here</h2><div>${S.queue==="review"?"You're all caught up. Type <code>/job-find</code> in Claude Code to find new jobs.":
       S.flag!=="all"||S.q?"Try clearing the filters.":"Jobs will show up here as they move along."}</div></div>`;
 }
 function list(items,icon,cls){return items&&items.length?`<ul class="clean">${items.map(x=>`<li><span class="${cls}">${ICON[icon]}</span><span>${esc(x)}</span></li>`).join("")}</ul>`:`<span class="muted">None listed</span>`}
@@ -309,7 +309,7 @@ function actions(j){
   if(["ready_for_review","needs_you"].includes(s)){
     if(j.flag==="BIG_CO")return b("self_apply","I'll apply myself",1,"Moves it to “You'll apply”")+b("dismissed","Not interested");
     if(j.flag==="STARTUP")return b("self_apply","I'll email the founder",1,"Moves it to “You'll apply”")+b("approved","Let Claude apply via the form",0)+b("dismissed","Not interested");
-    return b("approved","Approve, Claude applies",1,"Claude submits it next time you run /apply")+b("self_apply","I'll apply myself")+b("dismissed","Not interested");
+    return b("approved","Approve, Claude applies",1,"Claude submits it next time you run /job-apply")+b("self_apply","I'll apply myself")+b("dismissed","Not interested");
   }
   if(s==="approved"||s==="applying")return b("applied","Mark as applied",1)+b("self_apply","I'll do it myself instead")+b("ready_for_review","Move back to review");
   if(s==="self_apply")return b("applied","I've applied",1)+b("ready_for_review","Move back to review");
@@ -322,7 +322,7 @@ function explain(j){
   if(s==="needs_attention")return `<div class="err">Claude couldn't finish this one: ${esc(j.error||"unknown problem")}. Ask Claude to retry it, or dismiss it.</div>`;
   if(s==="needs_you")return `<div class="err">Claude got stuck while applying: ${esc(j.history?.slice(-1)[0]?.note||"")}. Finish it yourself or move it back.</div>`;
   if(s==="new"||s==="analyzed")return `<div class="explain"><span class="live">Claude is working on this job right now</span></div>`;
-  if(s==="approved")return `<div class="explain">Approved. Claude submits this the next time you type <b>/apply</b> in Claude Code.</div>`;
+  if(s==="approved")return `<div class="explain">Approved. Claude submits this the next time you type <b>/job-apply</b> in Claude Code.</div>`;
   if(s==="low_fit")return `<div class="explain">Skipped because the fit score is below your minimum. ${esc(j.analysis?.fit?.verdict||"")}</div>`;
   return f?`<div class="explain"><span class="flag ${j.flag}">${f.name}</span><span>${f.why}${j.analysis?.flag_reason?` <span class="muted">(${esc(j.analysis.flag_reason)})</span>`:""}</span></div>`:"";
 }
@@ -396,12 +396,12 @@ async function refresh(force){
   const ae=document.activeElement;
   if(!force&&(S.editing||(ae&&/TEXTAREA|INPUT/.test(ae.tagName)&&ae.id!=="q")))return;
   try{const [jobs,st]=await Promise.all([api("/api/jobs"),api("/api/status")]);S.jobs=jobs;S.status=st;render()}
-  catch(e){$("#meta").innerHTML='<span class="low">Can\'t reach the review server. Is it still running? Type /review in Claude Code.</span>'}
+  catch(e){$("#meta").innerHTML='<span class="low">Can\'t reach the review server. Is it still running? Type /job-review in Claude Code.</span>'}
 }
 async function decide(id,dec){
   const j=S.jobs.find(x=>x.id===id),prev=j.stage;
   await api(`/api/jobs/${id}/decision`,{decision:dec});
-  const msg={approved:"Approved. Claude applies when you run /apply.",self_apply:"Moved to “You'll apply”.",dismissed:"Dismissed.",
+  const msg={approved:"Approved. Claude applies when you run /job-apply.",self_apply:"Moved to “You'll apply”.",dismissed:"Dismissed.",
     applied:"Marked as applied.",interview:"Nice! Marked as interviewing.",offer:"Congratulations! Marked as offer.",rejected:"Marked as rejected.",
     ready_for_review:"Moved back to review."}[dec]||"Saved.";
   toast(msg,()=>api(`/api/jobs/${id}/decision`,{decision:prev}).then(()=>{toast("Undone.");refresh(true)}));

@@ -20,28 +20,30 @@ terminal.
 ## Get started (about 15 minutes)
 1. Download this project (green **Code** button → **Download ZIP**) and unzip it.
 2. In VS Code: **File → Open Folder…** and pick the unzipped folder.
-3. Open the Claude Code panel and type **`/setup`**. Claude installs what's needed, reads your resume and asks
+3. Open the Claude Code panel and type **`/job-setup`**. Claude installs what's needed, reads your resume and asks
    you a few questions to build your profile.
-4. Type **`/run 10`** to find jobs and prepare applications. The number is how many new jobs to prepare this
-   time. Start with 10. Plain `/run` prepares up to 50, which can take most of a Claude usage session.
-5. Type **`/review`** to go through them. Approve, apply yourself, or dismiss each one.
-6. Type **`/apply`** to submit the ones you approved.
+4. Type **`/job-find 10`** to find jobs and prepare applications. The number is how many new jobs to prepare this
+   time. Start with 10. Plain `/job-find` prepares up to 50, which can take most of a Claude usage session.
+5. Type **`/job-review`** to go through them. Approve, apply yourself, or dismiss each one.
+6. Type **`/job-apply`** to submit the ones you approved.
 
 ## Commands
+All JobPilot commands start with `/job-`. Type `/job` in the Claude Code panel to see them all.
+
 | Type | What it does |
 |---|---|
-| `/setup` | First-time setup, or update your resumes, profile, preferences and job sites |
-| `/run` or `/run 10` | Find new jobs and prepare resumes and cover letters (the number = how many jobs this time; default 50) |
-| `/review` | Open the review page |
-| `/apply` | Submit the applications you approved |
-| `/status` | Where everything stands, and upcoming follow-ups |
-| `/usage-report` | How much Claude usage the runs took, and an estimate for the next one |
-| `/add-source` | Add a job site, or a company's careers page |
-| `/feedback` | Report a problem or suggest an idea. Claude writes it up and files it for you |
+| `/job-setup` | First-time setup, or update your resumes, profile, preferences and job sites |
+| `/job-find` or `/job-find 10` | Find new jobs and prepare resumes and cover letters (the number = how many jobs this time; default 50) |
+| `/job-review` | Open the review page |
+| `/job-apply` | Submit the applications you approved |
+| `/job-status` | Where everything stands, and upcoming follow-ups |
+| `/job-usage` | How much Claude usage the runs took, and an estimate for the next one |
+| `/job-add-source` | Add a job site, or a company's careers page |
+| `/job-feedback` | Report a problem or suggest an idea. Claude writes it up and files it for you |
 
 ## Usage and cost
 On Pro or Max you are **not charged per job**. Runs count toward your plan's usage limits. Each job takes
-about the same work as a long chat, and `/run` shows an estimate before it starts. `/usage-report` shows what
+about the same work as a long chat, and `/job-find` shows an estimate before it starts. `/job-usage` shows what
 runs actually used, measured from Claude Code's own logs. To use less, lower `max_new_jobs_per_run` in
 `profile/preferences.yaml` or raise `min_fit_score`.
 
@@ -53,22 +55,22 @@ share in a chat.
 ## Good to know
 - **Your data stays with you.** Each person's resumes, profile and job history live only in their own copy.
   Nobody else using JobPilot can see them, including whoever shared it with you.
-- **First run:** use `/run 10`. Check your usage with Claude Code's `/usage` before and after, so you know
+- **First run:** use `/job-find 10`. Check your usage with Claude Code's `/usage` before and after, so you know
   what a run costs you.
 - **Big companies** are never applied to automatically. You get a tailored resume and cover letter to use
   yourself (a referral helps a lot).
 - **Startups** come with founder contacts and an email draft. Send it from your own email.
 - **Mac:** if your resume is a Word file and you don't have Microsoft Word, install the free
-  [LibreOffice](https://www.libreoffice.org/download/). `/setup` will tell you if it's needed.
+  [LibreOffice](https://www.libreoffice.org/download/). `/job-setup` will tell you if it's needed.
 - **Stuck?** Ask Claude in the panel in plain words, e.g. "why didn't it find any jobs?".
 
 ## Getting a newer version
 1. Download the ZIP again and unzip it to a new folder.
 2. Copy your `profile` and `workspace` folders from your old folder into the new one.
-3. Open the new folder in VS Code and type `/setup`. It checks everything and installs anything new.
+3. Open the new folder in VS Code and type `/job-setup`. It checks everything and installs anything new.
 
 ## Feedback, problems and ideas
-Type **`/feedback`** in Claude Code and describe it in your own words. Claude writes it up and opens it on
+Type **`/job-feedback`** in Claude Code and describe it in your own words. Claude writes it up and opens it on
 GitHub for you to submit. It never includes your resume or personal details.
 
 You can also post directly in the repo's **Issues** tab: **New issue**, then pick *Something's broken*,

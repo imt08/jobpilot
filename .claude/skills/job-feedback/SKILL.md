@@ -1,9 +1,9 @@
 ---
-name: feedback
-description: Report a problem, request a feature, or give feedback about JobPilot. Claude writes it up and opens a pre-filled GitHub issue for the user to submit. Use for /feedback, "report a bug", "this is broken", "I have an idea", "send feedback".
+name: job-feedback
+description: Report a problem, request a feature, or give feedback about JobPilot. Claude writes it up and opens a pre-filled GitHub issue for the user to submit. Use for /job-feedback, "report a bug", "this is broken", "I have an idea", "send feedback".
 ---
 
-# /feedback - file a bug, idea or feedback
+# /job-feedback - file a bug, idea or feedback
 
 The user may not be technical. Let them describe it in their own words; you do the writing.
 

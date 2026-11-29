@@ -1,7 +1,7 @@
 """LinkedIn public job listings (the logged-out "guest" pages - no account is used, so no account risk).
 
 LinkedIn's terms disallow automated access, so this source is low-volume and OFF by default;
-the user opts in during /setup.
+the user opts in during /job-setup.
 """
 from __future__ import annotations
 

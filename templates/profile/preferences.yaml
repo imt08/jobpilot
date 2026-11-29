@@ -1,4 +1,4 @@
-# What to search for. /setup fills this in with you - edit any time.
+# What to search for. /job-setup fills this in with you - edit any time.
 search:
   keywords: ["backend engineer", "software engineer"]   # each one is searched on every source
   locations: ["Bangalore", "Remote"]                     # Bangalore also matches Bengaluru, etc.
@@ -8,7 +8,7 @@ search:
   exclude_companies: []                                  # never show these
   max_age_days: 14                                       # ignore older postings
 limits:
-  max_new_jobs_per_run: 50     # how many new jobs to analyze per /run (more = more usage). `/run 20` overrides it once.
+  max_new_jobs_per_run: 50     # how many new jobs to analyze per /job-find (more = more usage). `/job-find 20` overrides it once.
   max_parallel_agents: 5       # jobs processed at the same time
   min_fit_score: 60            # below this a job is closed as "low fit" (no resume/letter made)
 flags:

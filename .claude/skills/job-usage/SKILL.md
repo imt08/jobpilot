@@ -1,6 +1,6 @@
 ---
-name: usage-report
-description: Show how much Claude usage the job runs consumed (measured from Claude Code's session logs) and estimate the next run. Use for /usage-report, "how much does this cost", "how much usage per job".
+name: job-usage
+description: Show how much Claude usage the job runs consumed (measured from Claude Code's session logs) and estimate the next run. Use for /job-usage, "how much does this cost", "how much usage per job".
 ---
 
 # Usage report

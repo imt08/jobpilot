@@ -1,9 +1,9 @@
 ---
-name: add-source
-description: Add a new job site or a company's careers page as a job source. Use for /add-source <site>, "add naukri/wellfound/indeed", "watch <company>'s careers page".
+name: job-add-source
+description: Add a new job site or a company's careers page as a job source. Use for /job-add-source <site>, "add naukri/wellfound/indeed", "watch <company>'s careers page".
 ---
 
-# /add-source
+# /job-add-source
 
 ## A company's careers page (most common, easiest)
 1. Find the company's careers page and look for the hiring system in its links:

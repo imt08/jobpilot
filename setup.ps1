@@ -57,4 +57,4 @@ Step "Preparing your profile folder"
 
 Step "Checking everything"
 & $uv run jobpilot doctor
-Write-Host "`nSetup finished. Back in Claude Code, type /setup to continue." -ForegroundColor Green
+Write-Host "`nSetup finished. Back in Claude Code, type /job-setup to continue." -ForegroundColor Green

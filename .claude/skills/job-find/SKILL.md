@@ -1,9 +1,9 @@
 ---
-name: run
-description: Find new jobs and prepare applications (optionally a job count, e.g. /run 20) - searches the enabled job sites, then one job agent per job reads the JD, researches the company, flags it (auto / big company / startup), tailors the resume and writes the cover letter. Use when the user says /run, "find jobs", "run the pipeline", or "continue the run".
+name: job-find
+description: Find new jobs and prepare applications (optionally a job count, e.g. /job-find 20) - searches the enabled job sites, then one job agent per job reads the JD, researches the company, flags it (auto / big company / startup), tailors the resume and writes the cover letter. Use when the user says /job-find, "find jobs", "run the pipeline", or "continue the run".
 ---
 
-# /run - find jobs and prepare applications
+# /job-find - find jobs and prepare applications
 
 You are the coordinator. Code (`uv run jobpilot ...`) owns order, state and validation; job agents do
 the per-job thinking. Keep the user posted with one short line per phase. Never paste whole files.
@@ -11,15 +11,15 @@ the per-job thinking. Keep the user posted with one short line per phase. Never 
 If `uv` is not found, use the full path: Windows `$env:USERPROFILE\.local\bin\uv.exe`, mac/Linux `~/.local/bin/uv`.
 
 ## 0. How many jobs
-If the user gave a number (`/run 20`), use it as N for this run only. Otherwise N is `max_new_jobs_per_run`
+If the user gave a number (`/job-find 20`), use it as N for this run only. Otherwise N is `max_new_jobs_per_run`
 from profile/preferences.yaml (default 50). Pass it on: `estimate --jobs N` and `discover --limit N`.
 
 ## 1. Preflight
 - `uv run jobpilot doctor`. If it ends with NOT READY, tell the user what's missing in plain words and
-  suggest `/setup`. Stop.
+  suggest `/job-setup`. Stop.
 - `uv run jobpilot estimate --jobs N` and tell the user the estimate in one line
   (e.g. "This run: up to N jobs, roughly $X API-equivalent of usage - not billed on Pro/Max, but it counts toward your plan limit.").
-  If the user's plan limit is a concern they can run fewer (`/run 20`) or lower `max_new_jobs_per_run`.
+  If the user's plan limit is a concern they can run fewer (`/job-find 20`) or lower `max_new_jobs_per_run`.
 - Ask them to note their current session usage from Claude Code's `/usage` (e.g. "24% used") so we can
   measure what this run takes. Don't wait for an answer if they just want to go.
 
@@ -30,7 +30,7 @@ from profile/preferences.yaml (default 50). Pass it on: `estimate --jobs N` and 
 ## 3. Discovery
 - `uv run jobpilot discover --limit N` (can take a few minutes; Naukri opens a browser window if enabled).
 - Tell the user one line: how many found per source and how many new jobs were saved. Mention failed sources.
-- If 0 new jobs were saved: say so, suggest widening keywords/locations in /setup, run `uv run jobpilot run-end`, stop.
+- If 0 new jobs were saved: say so, suggest widening keywords/locations in /job-setup, run `uv run jobpilot run-end`, stop.
 
 ## 4. Process jobs (the loop)
 Read `max_parallel_agents` from profile/preferences.yaml (default 5).
@@ -49,4 +49,4 @@ Never do a job's analysis or tailoring yourself - always through a job-processor
 - Give the user a short summary: ready to review (by flag), startups with founder contacts, big companies,
   failures, and measured usage. Ask them to check `/usage` again and tell you the new %, so the
   session cost per job is known (e.g. "50 jobs took 24% -> 70%: about 1% of a session per job").
-  Then offer: "Type /review to open the review page."
+  Then offer: "Type /job-review to open the review page."

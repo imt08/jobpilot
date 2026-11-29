@@ -1,9 +1,9 @@
 ---
-name: review
-description: Open the review page in the browser, where the user approves applications, chooses to apply themselves, edits cover letters, sees founder contacts and tracks outcomes. Use for /review, "show my jobs", "open the tracker".
+name: job-review
+description: Open the review page in the browser, where the user approves applications, chooses to apply themselves, edits cover letters, sees founder contacts and tracks outcomes. Use for /job-review, "show my jobs", "open the tracker".
 ---
 
-# /review - open the review page
+# /job-review - open the review page
 
 1. Start the local review server in the background (it keeps running):
    `uv run jobpilot review` with run_in_background. It opens http://127.0.0.1:8765 in the browser.
@@ -14,6 +14,6 @@ description: Open the review page in the browser, where the user approves applic
    - **Big companies** only offer *I'll apply myself* (resume is ready to use).
    - **Startups** show founder contacts and an email draft to copy.
    - Cover letters can be edited right on the page; the PDF updates when saved.
-   - Approved jobs get submitted when they run `/apply`.
+   - Approved jobs get submitted when they run `/job-apply`.
    - "Export to Excel (CSV)" downloads the whole tracker.
 3. They can also double-click `open-review.bat` (Windows) later without Claude.

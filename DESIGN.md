@@ -17,12 +17,12 @@
 | Step order, retries, state | **Code** (`pipeline.py`, `store.py`) | Order is enforced by code, not by an agent's memory. |
 | Validation of agent output | **Code** (`complete`) | Each step is refused until its output passes the checks. |
 | Reading the JD, company research, fit, flag, tailoring, letters | **One agent per job** (`job-processor`, Sonnet) | One pass by the agent that already read the JD. Agents run in parallel, each with a clean context. |
-| Coordination and progress messages | **Main chat** (`/run` skill) | Runs in the VS Code panel; no CLI install needed. |
+| Coordination and progress messages | **Main chat** (`/job-find` skill) | Runs in the VS Code panel; no CLI install needed. |
 | Review and decisions | **User** on the local review page | A visual queue: approve, apply yourself, dismiss, edit. |
 
 ## Flow
 ```
-/run
+/job-find
  ├─ doctor + estimate
  ├─ run-start
  ├─ discover:  sources → title/location/age/exclude filters → dedupe (seen.json) → fetch JD → job folder [new]
@@ -32,8 +32,8 @@
  │           → code applies edits, renders PDFs, checks pages/contacts/sources/word count ──► [ready_for_review]
  │     a step failing 3× ──► [needs_attention]
  └─ run-end: digest + measured usage
-/review  → approve | self_apply | dismiss ; edit cover letter ; notes, next step, date ; outcome tracking
-/apply   → approved → applying → applied | needs_you
+/job-review  → approve | self_apply | dismiss ; edit cover letter ; notes, next step, date ; outcome tracking
+/job-apply   → approved → applying → applied | needs_you
 ```
 
 ## Job folder (`workspace/jobs/<company>--<title>--<hash>/`)
@@ -52,7 +52,7 @@
 ## Knowledge base (`profile/knowledge_base/`)
 `about.md` (contact, CTC, notice period, relocation, work authorization), `experience.md` (every achievement,
 with numbers), `projects.md`, `skills.md` (with evidence of where each was used), `education.md`, `stories.md`
-(STAR stories for letters), `answers.md` (standard form answers). Built by `/setup` from the resumes plus an
+(STAR stories for letters), `answers.md` (standard form answers). Built by `/job-setup` from the resumes plus an
 interview.
 
 ## Sources (Nov 2026 status)
@@ -64,7 +64,7 @@ interview.
 | YC jobs (India) | public page data | working, default on |
 | LinkedIn | logged-out guest pages | working, **opt-in** (terms of service) |
 | Naukri | real browser (Playwright), persistent profile | built, **opt-in**, opens a window |
-| Wellfound, Indeed, Foundit, hirist, iimjobs | n/a | planned. Plain requests are blocked; use `/add-source` |
+| Wellfound, Indeed, Foundit, hirist, iimjobs | n/a | planned. Plain requests are blocked; use `/job-add-source` |
 
 Adding a source means one class (`search()` and optionally `fetch_jd()`), registered in the source registry
 and in `config/sources.yaml`.
@@ -74,7 +74,7 @@ and in `config/sources.yaml`.
   failures with errors).
 - `workspace/jobs/<id>/log.md`: readable history for each job.
 - `workspace/runs/<id>.json` and `<id>-digest.md`: run state and end-of-run summary.
-- Progress shows in the chat (one line per batch), in `/status`, and live on the review page (5-second
+- Progress shows in the chat (one line per batch), in `/job-status`, and live on the review page (5-second
   polling).
 
 ## Usage measurement

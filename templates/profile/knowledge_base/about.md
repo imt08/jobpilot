@@ -1,5 +1,5 @@
 # About me
-TODO: /setup fills this in from your resume, then asks you for the rest.
+TODO: /job-setup fills this in from your resume, then asks you for the rest.
 
 - Full name:
 - Email:
