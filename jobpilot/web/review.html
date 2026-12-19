@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JobPilot · Review</title>
+<script>try{if(localStorage.getItem("jp-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -28,16 +29,7 @@
   --head:56px;
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0b0b0d; --surface:#121215; --raised:#17171b; --sunk:#0e0e11; --hover:#1a1a1f; --sel:#1b1c2e;
-  --line:#232329; --line-2:#2e2e36;
-  --ink:#ededf0; --ink-2:#b4b4bd; --ink-3:#8a8a95; --ink-4:#5c5c66;
-  --accent:#8b8cf8; --accent-hover:#a1a2fa; --accent-ink:#0b0b1a; --accent-soft:#1d1e36; --accent-line:#3a3b6e;
-  --good:#4fd1a0; --good-soft:#10261e; --ok:#f0b45a; --ok-soft:#2a1f0e; --low:#fb8f62; --low-soft:#2c170e;
-  --auto:#8b8cf8; --auto-soft:#1d1e36; --big:#b99bfa; --big-soft:#231a36; --start:#fb9a6a; --start-soft:#2c1a10;
-  --shadow-sm:0 1px 2px rgb(0 0 0 / .4); --shadow:0 1px 2px rgb(0 0 0 / .35),0 2px 8px rgb(0 0 0 / .25);
-  --shadow-lg:0 12px 32px rgb(0 0 0 / .55); --ring:0 0 0 3px rgb(139 140 248 / .35);
-  color-scheme:dark}}
+/* Light is the default; the header toggle sets data-theme="dark" (remembered in localStorage). */
 :root[data-theme="dark"]{
   --bg:#0b0b0d; --surface:#121215; --raised:#17171b; --sunk:#0e0e11; --hover:#1a1a1f; --sel:#1b1c2e;
   --line:#232329; --line-2:#2e2e36;
@@ -105,6 +97,7 @@ svg{flex:none}
 .btn.sm{height:28px;padding:0 10px;font-size:12.5px;border-radius:7px}
 .btn svg{width:15px;height:15px}
 .btn.icon{width:34px;padding:0}
+.btn.sm.icon{width:28px}
 input,textarea{font:inherit;font-size:13.5px;color:var(--ink);background:var(--raised);border:1px solid var(--line-2);border-radius:8px;
   padding:8px 11px;width:100%;transition:border-color .12s,box-shadow .12s}
 input:hover,textarea:hover{border-color:var(--ink-4)}
@@ -265,7 +258,6 @@ details[open] summary svg{transform:rotate(90deg)}
 @keyframes fade{from{opacity:.4}to{opacity:1}}
 
 /* ---------- smaller screens ---------- */
-@media(max-width:1100px){.meta .est{display:none}}
 @media(max-width:860px){
   :root{--head:auto}
   .top{height:auto}
@@ -302,6 +294,7 @@ details[open] summary svg{transform:rotate(90deg)}
     <nav class="tabs" id="tiles" aria-label="Job queues"></nav>
     <div class="head-end">
       <div class="meta" id="meta"></div>
+      <button class="btn sm icon" id="theme" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"></button>
       <a class="btn sm export" href="/api/export" title="Download every job as a spreadsheet (opens in Excel)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg><span class="export-label">Export</span></a>
     </div>
@@ -385,12 +378,11 @@ function visible(){
 }
 
 function renderMeta(){
-  const st=S.status,r=st.run||{},e=st.estimate||{};
+  const st=S.status,r=st.run||{};
   const working=S.jobs.filter(j=>(j.stage==="new"&&j.fit_run&&j.fit_run===r.id)||j.stage==="screened"||j.stage==="analyzed").length;
   $("#meta").innerHTML=[
     working&&!r.finished_at?`<span class="live">Preparing ${working} job${working>1?"s":""}</span>`:"",
     r.id?`<span class="last">Last search <b>${esc(fmtDate(r.started_at))}</b></span>`:`<span class="last">No searches yet: type <b>/job-find</b> in Claude Code</span>`,
-    e.total_usd!=null?`<span class="est" title="Estimated Claude usage for your next /job-find, measured from your past runs. On a Pro/Max plan you aren't billed per job; it counts toward your plan's usage limit.">Next run ≈ <b>$${e.total_usd}</b></span>`:"",
   ].filter(Boolean).join("");
 }
 function renderTiles(){
@@ -571,6 +563,14 @@ document.addEventListener("keydown",e=>{
   const v=visible(),i=v.findIndex(x=>x.id===S.sel),n=v[Math.max(0,Math.min(v.length-1,i+(/ArrowDown|j/.test(e.key)?1:-1)))];
   if(n){e.preventDefault();S.sel=n.id;renderList();renderDetail();document.querySelector(`[data-sel="${n.id}"]`)?.scrollIntoView({block:"nearest"})}
 });
+const SUN=I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+      MOON=I('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>');
+function paintTheme(){const dark=document.documentElement.dataset.theme==="dark",b=$("#theme"),l=dark?"Switch to light mode":"Switch to dark mode";
+  b.innerHTML=dark?SUN:MOON;b.title=l;b.setAttribute("aria-label",l)}
+$("#theme").addEventListener("click",()=>{const dark=document.documentElement.dataset.theme!=="dark";
+  if(dark)document.documentElement.dataset.theme="dark";else delete document.documentElement.dataset.theme;
+  try{localStorage.setItem("jp-theme",dark?"dark":"light")}catch(e){}paintTheme()});
+paintTheme();
 refresh(true);setInterval(refresh,5000);
 </script>
 </body>
