@@ -11,5 +11,8 @@ description: Show how much Claude usage the job runs consumed (measured from Cla
    - Numbers are measured from Claude Code's own logs, shown as "API-equivalent $" for scale.
    - On a Pro/Max subscription nothing is billed per token; usage counts toward the plan's rolling limits
      (check with Claude Code's `/usage`).
-   - Levers: fewer jobs per run (`max_new_jobs_per_run`), a higher `min_fit_score` (low-fit jobs stop
-     before tailoring), tighter keywords. Job agents run on Sonnet to keep usage low.
+   - The per-step split: the fit check runs for every job (no web, should be cheap); company research and
+     resume + letter run only for jobs that pass. Company research is skipped when the company is already
+     in the company index. If company research (founder lookups) dominates, say so.
+   - Levers: fewer jobs per run (`max_new_jobs_per_run`), a higher `min_fit_score`, tighter keywords and
+     exclude words (fewer poor matches reach the fit check). /job-find and the job agents run on Sonnet.

@@ -10,7 +10,9 @@ search:
 limits:
   max_new_jobs_per_run: 50     # how many new jobs to analyze per /job-find (more = more usage). `/job-find 20` overrides it once.
   max_parallel_agents: 5       # jobs processed at the same time
-  min_fit_score: 60            # below this a job is closed as "low fit" (no resume/letter made)
+  min_fit_score: 60            # below this a job is closed as "low fit" (no research, resume or letter)
+  close_on_seniority_mismatch: true   # also close jobs clearly above or below your level, even if the skills match
+  company_info_max_age_days: 90       # re-check a company's size/funding/founders after this many days
 flags:
   big_company_min_employees: 1000          # >= this -> BIG_CO (you apply yourself)
   startup_max_employees: 100               # <= this -> STARTUP (find founders, draft email)

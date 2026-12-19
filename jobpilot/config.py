@@ -37,6 +37,8 @@ DEFAULT_PREFS: dict = {
         "max_new_jobs_per_run": 50,
         "max_parallel_agents": 5,
         "min_fit_score": 60,
+        "close_on_seniority_mismatch": True,
+        "company_info_max_age_days": 90,
     },
     "flags": {
         "big_company_min_employees": 1000,

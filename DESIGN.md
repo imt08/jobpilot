@@ -16,8 +16,9 @@
 | Saving the JD | **Code** | Agents read a saved copy: reproducible, and still there after the posting disappears. |
 | Step order, retries, state | **Code** (`pipeline.py`, `store.py`) | Order is enforced by code, not by an agent's memory. |
 | Validation of agent output | **Code** (`complete`) | Each step is refused until its output passes the checks. |
-| Reading the JD, company research, fit, flag, tailoring, letters | **One agent per job** (`job-processor`, Sonnet) | One pass by the agent that already read the JD. Agents run in parallel, each with a clean context. |
-| Coordination and progress messages | **Main chat** (`/job-find` skill) | Runs in the VS Code panel; no CLI install needed. |
+| Reading the JD, fit, company research, flag, tailoring, letters | **One agent per job** (`job-processor`, Sonnet, medium effort) | Fit is checked first from the JD alone; research and tailoring only happen for jobs that pass. Agents run in parallel, each with a clean context. |
+| Company facts | **Company index** (`companies.py`) | Researched once per company, reused by every later job there. Shared layer in `config/company_index/`, local layer in `workspace/companies/`. |
+| Coordination and progress messages | **Main chat** (`/job-find` skill, pinned to Sonnet, medium effort) | Runs in the VS Code panel; no CLI install needed. |
 | Review and decisions | **User** on the local review page | A visual queue: approve, apply yourself, dismiss, edit. |
 
 ## Flow
@@ -27,8 +28,13 @@
  ├─ run-start
  ├─ discover:  sources → title/location/age/exclude filters → dedupe (seen.json) → fetch JD → job folder [new]
  ├─ loop: `next` → job-processor agents (N in parallel)
- │     brief → analysis.json → complete analyze ──► [analyzed]  or  [low_fit]
- │     brief → resume edits + changes.md + cover letter (+ founder email) → complete tailor
+ │     1 fit check (JD + knowledge base, NO web) → fit.json → complete fit
+ │           → code closes it if score < min_fit_score, wrong role, wrong location, or (setting) wrong seniority ──► [low_fit]
+ │           → otherwise ──► [screened]; if the company index already has fresh, complete facts, code fills
+ │             company.json itself ──► [analyzed]
+ │     2 company (1-3 searches; founders for startups) → company.json → complete company
+ │           → code saves it to the company index ──► [analyzed]
+ │     3 tailor: pick resume (tailor.json) + resume edits + changes.md + cover letter (+ founder email) → complete tailor
  │           → code applies edits, renders PDFs, checks pages/contacts/sources/word count ──► [ready_for_review]
  │     a step failing 3× ──► [needs_attention]
  └─ run-end: digest + measured usage
@@ -37,7 +43,8 @@
 ```
 
 ## Job folder (`workspace/jobs/<company>--<title>--<hash>/`)
-`state.json`, `jd.md`, `analysis.json`, `summary.md`, `resume_edits.json` + `resume.docx` (or `resume.tex`),
+`state.json`, `jd.md`, `fit.json`, `company.json`, `tailor.json`, `analysis.json` (merged by code from the three; the
+review page reads it), `summary.md`, `resume_edits.json` + `resume.docx` (or `resume.tex`),
 `resume.pdf`, `changes.md`, `cover_letter.md/.pdf`, `outreach_email.md` (startups), `log.md`.
 
 ## Resumes
@@ -80,7 +87,8 @@ and in `config/sources.yaml`.
 ## Usage measurement
 Claude Code logs every request with its token counts (`~/.claude/projects/<project>/…jsonl`, with subagents
 in `subagents/`). `jobpilot usage` sums them and attributes each subagent to a job through the job id in its
-task. Results are shown as an API-equivalent cost using `config/pricing.yaml`. Subscription plans aren't
+task, and to a step (fit / company / tailor) through the job's stage history timestamps. Results are shown as an
+API-equivalent cost using `config/pricing.yaml`. Subscription plans aren't
 billed per token. `estimate` uses the average of the last runs (or starting assumptions before the first run).
 
 ## Phases

@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import config, paths, pipeline, resume, store, usage
+from . import companies, config, paths, pipeline, resume, store, usage
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -85,6 +85,7 @@ def cmd_brief(a):
 
 
 def cmd_complete(a):
+    a.step = "fit" if a.step == "analyze" else a.step
     ok, msgs = pipeline.complete(a.job_id, a.step)
     print(("OK: " if ok else "NOT ACCEPTED - fix these and run the same command again:\n- ") + "\n- ".join(msgs))
     s = store.load(a.job_id)
@@ -158,8 +159,9 @@ def cmd_run_end(a):
             lines += ["", f"## {label} ({len(js)})"] + [f"- {j['company']} - {j['title']} (fit {j.get('fit')})" for j in js]
     lf = by(store.LOW_FIT)
     if lf:
-        lines += ["", f"## Skipped as low fit ({len(lf)})"] + [f"- {j['company']} - {j['title']} (fit {j.get('fit')})" for j in lf]
-    na = [j for j in jobs if j["stage"] in (store.NEEDS_ATTENTION, store.NEW, store.ANALYZED)]
+        lines += ["", f"## Skipped as low fit ({len(lf)})"] + [
+            f"- {j['company']} - {j['title']} (fit {j.get('fit')}){_closed_note(j)}" for j in lf]
+    na = [j for j in jobs if j["stage"] in (store.NEEDS_ATTENTION, *store.AGENT_STAGES)]
     if na:
         lines += ["", f"## Not finished ({len(na)})"] + [f"- {j['company']} - {j['title']}: {j['stage']} {j.get('error', '')}" for j in na]
     errs = disc.get("errors") or []
@@ -167,13 +169,40 @@ def cmd_run_end(a):
         lines += ["", "## Problems"] + [f"- {e}" for e in errs[:15]]
     c, ag = entry["coordinator"], entry["agents"]
     lines += ["", "## Usage", f"- Job agents: ~${ag['usd']:.2f} API-equivalent for {entry['jobs']} job(s)"
-              + (f" (~${ag['usd'] / entry['jobs']:.2f}/job)" if entry["jobs"] else ""),
-              f"- Coordinator: ~${c['usd']:.2f}", "- Pro/Max plans aren't billed per token; see /usage for your remaining allowance."]
+              + (f" (~${ag['usd'] / entry['jobs']:.2f}/job)" if entry["jobs"] else "")]
+    lines += [f"  - {usage.STEP_LABEL[k]}: ~${v['usd']:.2f} for {v['jobs']} job(s)"
+              + (f" (~${v['usd'] / v['jobs']:.2f}/job)" if v["jobs"] else "")
+              for k, v in entry.get("per_step", {}).items() if v["requests"]]
+    lines += [f"- Coordinator: ~${c['usd']:.2f}", "- Pro/Max plans aren't billed per token; see /usage for your remaining allowance."]
     text = "\n".join(lines)
     (paths.RUNS / f"{run['id']}-digest.md").write_text(text, encoding="utf-8")
     store.update_run(finished_at=store.now(), phase="finished")
     store.event("run_end", run=run["id"])
     print(text)
+
+
+def _closed_note(j: dict) -> str:
+    p = store.job_dir(j["id"]) / "analysis.json"
+    try:
+        why = json.loads(p.read_text(encoding="utf-8")).get("closed_because") or []
+    except (OSError, json.JSONDecodeError):
+        why = []
+    return f" - {'; '.join(why)}" if why else ""
+
+
+def cmd_companies(a):
+    if a.action == "list":
+        es = companies.all_entries()
+        for e in sorted(es, key=lambda e: str(e.get("name"))):
+            print(f"{e.get('flag') or '?':<8} {str(e.get('name')):<32} {e['_where']:<7} checked {e.get('checked_at')}"
+                  f"{'' if companies.is_fresh(e) else '  (out of date - will be re-checked)'}")
+        print(f"{len(es)} companies in the index")
+    elif a.action == "backfill":
+        added = companies.backfill()
+        print(f"added {len(added)} from earlier jobs: {', '.join(added)}" if added else "nothing new to add")
+    elif a.action == "share":
+        done = companies.share(a.names or None)
+        print(f"copied to config/company_index/: {', '.join(done)}" if done else "nothing new to share")
 
 
 def cmd_usage(a):
@@ -230,7 +259,7 @@ def main(argv=None):
     x = sub.add_parser("discover"); x.add_argument("--limit", type=int); x.add_argument("--only", nargs="*"); x.add_argument("--dry-run", action="store_true"); x.set_defaults(f=cmd_discover)
     x = sub.add_parser("next"); x.add_argument("--limit", type=int); x.set_defaults(f=cmd_next)
     x = sub.add_parser("brief"); x.add_argument("job_id"); x.set_defaults(f=cmd_brief)
-    x = sub.add_parser("complete"); x.add_argument("job_id"); x.add_argument("step", choices=["analyze", "tailor"]); x.set_defaults(f=cmd_complete)
+    x = sub.add_parser("complete"); x.add_argument("job_id"); x.add_argument("step", choices=["fit", "company", "tailor", "analyze"]); x.set_defaults(f=cmd_complete)
     x = sub.add_parser("fail"); x.add_argument("job_id"); x.add_argument("reason"); x.set_defaults(f=cmd_fail)
     x = sub.add_parser("retry"); x.add_argument("job_id"); x.set_defaults(f=cmd_retry)
     x = sub.add_parser("status"); x.add_argument("--json", action="store_true"); x.set_defaults(f=cmd_status)
@@ -241,6 +270,8 @@ def main(argv=None):
     x = sub.add_parser("resume"); x.add_argument("action", choices=["dump", "list"]); x.add_argument("path", nargs="?"); x.set_defaults(f=cmd_resume)
     x = sub.add_parser("review"); x.add_argument("--port", type=int, default=8765); x.add_argument("--no-browser", action="store_true"); x.set_defaults(f=cmd_review)
     sub.add_parser("sources").set_defaults(f=cmd_sources)
+    x = sub.add_parser("companies", help="the company index: list | backfill (from earlier jobs) | share (maintainer: local -> config/)")
+    x.add_argument("action", choices=["list", "backfill", "share"]); x.add_argument("names", nargs="*"); x.set_defaults(f=cmd_companies)
     sub.add_parser("apply-queue").set_defaults(f=cmd_apply_queue)
     x = sub.add_parser("set-stage"); x.add_argument("job_id"); x.add_argument("stage", choices=store.ALL_STAGES); x.add_argument("--note"); x.set_defaults(f=cmd_set_stage)
     a = p.parse_args(argv)
