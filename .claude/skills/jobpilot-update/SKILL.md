@@ -23,7 +23,9 @@ and tell them in one line that the previous version is back. Stop.
    - "git checkout": this is a developer copy - tell them to update it with git (`git pull`), and stop.
    - Any other error: explain it plainly; nothing was changed.
 4. `uv run jobpilot doctor` - this also installs any new libraries the update needs. Fix anything marked `--`
-   (or suggest /job-setup).
+   (or suggest /job-setup). If it says SEARCH PLAN NEEDED (new in this version), explain in one line that
+   JobPilot now writes the search keywords from their profile, then do it: read
+   `.claude/skills/job-setup/search-plan-guide.md` and follow it (they approve before anything is saved).
 5. Tell them: updated from X to Y, their profile, resumes and jobs were not touched, and if anything seems
    wrong they can type /jobpilot-update and ask to undo it.
    If the notes mention new settings or new commands, mention them in one line each.

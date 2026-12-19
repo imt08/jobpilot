@@ -57,7 +57,8 @@ Ask whether to skip jobs that are clearly above or below their level even when t
 Read `.claude/skills/job-setup/search-plan-guide.md` and follow it. Build the plan from the knowledge base
 (skills.md, experience.md, about.md) plus their answers in step 5 - for their field, not tech defaults.
 Show it (side by side with the current one if they have one), with one line of reasoning per list, and save
-it only after they agree. Record `search.plan` as the guide says.
+it only after they agree. Record `search.plan` as the guide says. This step is required - doctor reports
+NOT READY until the plan has been reviewed.
 
 ## 6. Job sources -> `profile/sources.yaml`
 Run `uv run jobpilot sources`, explain each in one line, and ask which to use. Defaults ON: company career

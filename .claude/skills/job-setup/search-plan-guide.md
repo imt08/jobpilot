@@ -55,3 +55,5 @@ Ask "Use this? (or tell me what to change)". Save only after they agree. Then re
 search:
   plan: {made: <YYYY-MM-DD>, by: claude, why: "<one line>"}
 ```
+Every user needs a reviewed plan before searching (doctor checks `plan`). If they look at your proposal and
+prefer to keep their own lists, that's fine - save theirs and record `by: user` with their reason.

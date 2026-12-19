@@ -19,14 +19,14 @@ If the user gave one (`/job-find 5`), N is that for this run only. Otherwise lea
 N x `max_checks_per_good_job` (default 5x) jobs, so it can't run away.
 
 ## 1. Preflight
-- `uv run jobpilot doctor`. If it ends with NOT READY, tell the user what's missing in plain words and
-  suggest `/job-setup`. Stop.
+- `uv run jobpilot doctor`. If the only thing missing is the search plan ("SEARCH PLAN NEEDED"), don't
+  stop: say "Before searching, I'll set up your search plan from your profile - it decides what we search
+  for, so it's worth a minute." Read `.claude/skills/job-setup/search-plan-guide.md`, do only that (show
+  current vs proposed, save after they agree - keeping their current keywords is fine, it still counts as
+  reviewed), run `doctor` again, and continue.
+  If anything else is NOT READY, tell the user what's missing in plain words and suggest `/job-setup`. Stop.
   If it says a newer JobPilot version is available, mention it in one line ("A newer JobPilot is out - type
   /jobpilot-update after this run.") and carry on.
-  If it says the search plan wasn't written from their profile, offer once in one line: "I can draft a
-  search plan (keywords + title filters) from your profile first - takes a minute, you approve it. Want that,
-  or search with your current keywords?" If yes: read `.claude/skills/job-setup/search-plan-guide.md` and do
-  only that (show current vs proposed, save after they agree), then continue. If no, just continue.
 - `uv run jobpilot estimate [--jobs N]` and tell the user in one line, e.g. "Looking for 5 good jobs - I'll
   check up to 25. Expected ~$X API-equivalent of usage (at most ~$Y) - not billed on Pro/Max, but it counts
   toward your plan limit."

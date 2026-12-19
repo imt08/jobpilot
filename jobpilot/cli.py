@@ -46,10 +46,10 @@ def cmd_doctor(a):
          "finish the knowledge base - run /job-setup")
     line((paths.PROFILE / "preferences.yaml").exists(), "Preferences (profile/preferences.yaml)", "run /job-setup")
     srch = config.preferences()["search"]
-    line(bool(srch.get("keywords")), "Search plan: " + (", ".join(srch["keywords"]) if srch.get("keywords") else "no keywords yet"),
-         "write your search plan - run /job-setup")
-    if srch.get("keywords") and not srch.get("plan"):
-        line(False, "Search plan written from your profile", "(optional) say \"update my search plan\" - Claude drafts one from your profile for you to approve")
+    planned = bool(srch.get("keywords")) and bool(srch.get("plan"))
+    line(planned, "Search plan: " + (", ".join(srch["keywords"]) if srch.get("keywords") else "none yet")
+         + ("" if planned or not srch.get("keywords") else " (not reviewed against your profile yet)"),
+         "SEARCH PLAN NEEDED - Claude drafts it from your profile for you to approve (search-plan-guide.md)")
     en = [k for k, v in config.sources().items() if v.get("enabled")]
     line(bool(en), f"Enabled sources: {', '.join(en) or 'none'}", "pick sources - run /job-setup")
     from . import update
