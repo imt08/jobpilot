@@ -23,6 +23,10 @@ N x `max_checks_per_good_job` (default 5x) jobs, so it can't run away.
   suggest `/job-setup`. Stop.
   If it says a newer JobPilot version is available, mention it in one line ("A newer JobPilot is out - type
   /jobpilot-update after this run.") and carry on.
+  If it says the search plan wasn't written from their profile, offer once in one line: "I can draft a
+  search plan (keywords + title filters) from your profile first - takes a minute, you approve it. Want that,
+  or search with your current keywords?" If yes: read `.claude/skills/job-setup/search-plan-guide.md` and do
+  only that (show current vs proposed, save after they agree), then continue. If no, just continue.
 - `uv run jobpilot estimate [--jobs N]` and tell the user in one line, e.g. "Looking for 5 good jobs - I'll
   check up to 25. Expected ~$X API-equivalent of usage (at most ~$Y) - not billed on Pro/Max, but it counts
   toward your plan limit."
@@ -61,4 +65,11 @@ Keep your own context small: don't read job files or agent transcripts; the one-
   (by flag), startups with founder contacts, big companies, how many the fit check closed and the most common
   reasons, jobs still waiting in the queue for next time, failures, and measured usage (per step).
   Ask them to check `/usage` again and tell you the new %, so the session cost per run is known.
-  Then offer: "Type /job-review to open the review page."
+- If the digest has "Search tweaks to consider": these are candidates found by code. For each exclude-word
+  candidate, check profile/knowledge_base/skills.md and experience.md - drop it if they have real experience
+  with it (a line like "Java: none" means they don't). Suggest the rest in one short message, e.g.
+  "4 closed jobs were Java roles, and 5 more are queued. Skip titles with 'java' from now on? (yes/no)".
+  On yes, add the word(s) to `search.exclude_title_words` in profile/preferences.yaml (change only that line).
+  Queued jobs that no longer match are removed automatically on the next run. Never change anything
+  without a yes.
+- Then offer: "Type /job-review to open the review page."

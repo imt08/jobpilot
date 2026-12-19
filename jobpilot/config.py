@@ -25,11 +25,11 @@ def save_yaml(path: Path, data: Any) -> None:
 
 DEFAULT_PREFS: dict = {
     "search": {
-        "keywords": ["software engineer"],
-        "locations": ["Bangalore", "Remote"],
-        "experience_years": 3,
-        "include_title_words": ["engineer", "developer"],
-        "exclude_title_words": ["intern", "manager", "director", "sales", "principal"],
+        "keywords": [],              # the search plan is written per person by /job-setup - no field assumed
+        "locations": [],
+        "experience_years": None,
+        "include_title_words": [],   # empty = every title passes
+        "exclude_title_words": [],
         "exclude_companies": [],
         "max_age_days": 14,
     },

@@ -45,6 +45,11 @@ def cmd_doctor(a):
     line(len(kb) > 0 and len(filled) == len(kb), f"Knowledge base: {len(filled)}/{len(kb)} files filled in",
          "finish the knowledge base - run /job-setup")
     line((paths.PROFILE / "preferences.yaml").exists(), "Preferences (profile/preferences.yaml)", "run /job-setup")
+    srch = config.preferences()["search"]
+    line(bool(srch.get("keywords")), "Search plan: " + (", ".join(srch["keywords"]) if srch.get("keywords") else "no keywords yet"),
+         "write your search plan - run /job-setup")
+    if srch.get("keywords") and not srch.get("plan"):
+        line(False, "Search plan written from your profile", "(optional) say \"update my search plan\" - Claude drafts one from your profile for you to approve")
     en = [k for k, v in config.sources().items() if v.get("enabled")]
     line(bool(en), f"Enabled sources: {', '.join(en) or 'none'}", "pick sources - run /job-setup")
     from . import update
@@ -223,6 +228,15 @@ def cmd_run_end(a):
           and not (j["stage"] == store.NEW and j.get("fit_run") != run["id"])]
     if na:
         lines += ["", f"## Not finished ({len(na)})"] + [f"- {j['company']} - {j['title']}: {j['stage']} {j.get('error', '')}" for j in na]
+    from . import suggest
+    tw, sn = suggest.exclude_words(), suggest.seniority_note()
+    if tw or sn:
+        lines += ["", "## Search tweaks to consider (candidates - check against the profile, then ask the user)"]
+        lines += [f"- exclude title word `{t['word']}`: in {t['closed']} closed job(s), none that passed"
+                  + (f"; would also clear {t['queued']} queued job(s)" if t["queued"] else "")
+                  + f" (e.g. {'; '.join(t['examples'][:2])})" for t in tw[:5]]
+        if sn:
+            lines.append(f"- {sn}")
     errs = disc.get("errors") or []
     if errs:
         lines += ["", "## Problems"] + [f"- {e}" for e in errs[:15]]
@@ -262,6 +276,12 @@ def cmd_companies(a):
     elif a.action == "share":
         done = companies.share(a.names or None)
         print(f"copied to config/company_index/: {', '.join(done)}" if done else "nothing new to share")
+
+
+def cmd_suggest(a):
+    from . import suggest
+    tw, sn = suggest.exclude_words(), suggest.seniority_note()
+    print(json.dumps({"exclude_word_candidates": tw, "seniority": sn}, indent=1, ensure_ascii=False))
 
 
 def cmd_usage(a):
@@ -334,6 +354,7 @@ def main(argv=None):
     x = sub.add_parser("resume"); x.add_argument("action", choices=["dump", "list"]); x.add_argument("path", nargs="?"); x.set_defaults(f=cmd_resume)
     x = sub.add_parser("review"); x.add_argument("--port", type=int, default=8765); x.add_argument("--no-browser", action="store_true"); x.set_defaults(f=cmd_review)
     sub.add_parser("sources").set_defaults(f=cmd_sources)
+    sub.add_parser("suggest", help="search-plan tweaks learned from fit-check results (candidates)").set_defaults(f=cmd_suggest)
     x = sub.add_parser("companies", help="the company index: list | backfill (from earlier jobs) | share (maintainer: local -> config/)")
     x.add_argument("action", choices=["list", "backfill", "share"]); x.add_argument("names", nargs="*"); x.set_defaults(f=cmd_companies)
     x = sub.add_parser("update", help="install the latest JobPilot release (never touches profile/ or workspace/)")

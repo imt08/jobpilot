@@ -60,6 +60,11 @@ def next_batch() -> dict:
     give = max(0, min(par - len(later) - len(waiting), want, room))
     queue = sorted((s for s in jobs if s["stage"] == store.NEW and s.get("fit_run") != run.get("id")),
                    key=lambda s: s.get("queued_at") or 0)
+    from .discover import title_ok  # the user may have changed their title filters since these were queued
+    search = config.preferences()["search"]
+    for s in [s for s in queue if not title_ok(s["title"], search)]:
+        store.set_stage(s, store.DISMISSED, "no longer matches your title filters - removed from the queue")
+        queue.remove(s)
     fresh = queue[:give]
     for s in fresh:  # claim them for this run
         s.update(fit_run=run.get("id"), handed_at=store.now())

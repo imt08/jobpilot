@@ -13,6 +13,7 @@
 |---|---|---|
 | Finding listings | **Code** (`jobpilot/sources/*`) | Deterministic and cheap. Uses no Claude usage. |
 | Cheap filtering and dedupe | **Code** (`discover.py`) | Hundreds of listings are reduced to a short list before any AI reading. |
+| Search plan (keywords, title filters) | **Claude, approved by the user** (`/job-setup` step 5b, `search-plan-guide.md`) | Written from the knowledge base for the person's field. After runs, code finds exclude-word candidates (`suggest.py`), Claude checks them against the profile and asks; nothing changes without a yes. |
 | Saving the JD | **Code** | Agents read a saved copy: reproducible, and still there after the posting disappears. |
 | Step order, retries, state | **Code** (`pipeline.py`, `store.py`) | Order is enforced by code, not by an agent's memory. |
 | Validation of agent output | **Code** (`complete`) | Each step is refused until its output passes the checks. |

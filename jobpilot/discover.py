@@ -12,7 +12,7 @@ from .sources import REGISTRY
 from .sources.base import Listing, location_ok
 
 
-def _title_ok(title: str, s: dict) -> bool:
+def title_ok(title: str, s: dict) -> bool:
     t = (title or "").lower()
     if any(re.search(rf"\b{re.escape(w.lower())}\b", t) for w in s.get("exclude_title_words", [])):
         return False
@@ -65,7 +65,7 @@ def run(limit: int | None = None, only: list[str] | None = None, dry_run: bool =
             stats = {"found": len(found)}
             kept = 0
             for l in found:
-                if not _title_ok(l.title, s) or not location_ok(l.location, s.get("locations", [])) \
+                if not title_ok(l.title, s) or not location_ok(l.location, s.get("locations", [])) \
                         or config.normalize_company(l.company) in excluded or _too_old(l.posted, s.get("max_age_days", 0)):
                     summary["filtered_out"] += 1
                     continue
