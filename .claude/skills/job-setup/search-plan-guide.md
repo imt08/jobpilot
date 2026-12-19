@@ -7,7 +7,8 @@ whatever field they work in - not just tech.
 ## How the lists are used (so you know what each one does)
 - `keywords` are searched on LinkedIn (full text: title AND description), Naukri and Cutshort (turned into page
   names like `golang-developer-jobs`). Company careers pages and YC ignore them. On LinkedIn every keyword is
-  searched once per city, 2 pages each, and LinkedIn starts blocking after too many requests - so keep it small.
+  searched once per city, and LinkedIn starts blocking after too many requests - so keep it small (each extra
+  keyword is another request per city, plus one per job it finds).
 - `include_title_words`: a job title must contain at least one (substring match, case-insensitive).
   Empty = every title passes. This is the filter that can silently drop everything - be generous.
 - `exclude_title_words`: a title containing any of these (whole word) is dropped before any AI reads it.
@@ -43,6 +44,8 @@ For a field not listed, apply the same pattern: what would a recruiter in that f
    experience_years), (b) neighbouring roles they don't want (sales for an engineer; sdet / qa for a developer),
    (c) for software, main languages they DON'T work in, as whole words (java, .net, php, ruby ...) - only if the
    knowledge base shows no real use of them. Never exclude something the knowledge base shows they've done.
+   Add the spellings titles really use: ".net" AND "dot net" (with "c#"), "golang" AND "go developer".
+   Symbols are fine (.net, c#, c++) - matching is whole-word, so "java" won't hit "JavaScript".
 6. Never put the person's employer, name or anything private in keywords.
 
 ## Showing it to the person
