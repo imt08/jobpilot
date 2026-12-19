@@ -19,6 +19,8 @@ from profile/preferences.yaml (default 50). Pass it on: `estimate --jobs N` and 
 ## 1. Preflight
 - `uv run jobpilot doctor`. If it ends with NOT READY, tell the user what's missing in plain words and
   suggest `/job-setup`. Stop.
+  If it says a newer JobPilot version is available, mention it in one line ("A newer JobPilot is out - type
+  /jobpilot-update after this run.") and carry on.
 - `uv run jobpilot estimate --jobs N` and tell the user the estimate in one line
   (e.g. "This run: up to N jobs, roughly $X API-equivalent of usage - not billed on Pro/Max, but it counts toward your plan limit.").
   If the user's plan limit is a concern they can run fewer (`/job-find 20`) or lower `max_new_jobs_per_run`.

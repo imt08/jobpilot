@@ -28,7 +28,7 @@ terminal.
 6. Type **`/job-apply`** to submit the ones you approved.
 
 ## Commands
-All JobPilot commands start with `/job-`. Type `/job` in the Claude Code panel to see them all.
+All JobPilot commands start with `/job`. Type `/job` in the Claude Code panel to see them all.
 
 | Type | What it does |
 |---|---|
@@ -40,6 +40,7 @@ All JobPilot commands start with `/job-`. Type `/job` in the Claude Code panel t
 | `/job-usage` | How much Claude usage the runs took, and an estimate for the next one |
 | `/job-add-source` | Add a job site, or a company's careers page |
 | `/job-feedback` | Report a problem or suggest an idea. Claude writes it up and files it for you |
+| `/jobpilot-update` | Get the latest version of JobPilot (your profile and jobs are kept) |
 
 ## Usage and cost
 On Pro or Max you are **not charged per job**. Runs count toward your plan's usage limits. Each job takes
@@ -65,9 +66,13 @@ share in a chat.
 - **Stuck?** Ask Claude in the panel in plain words, e.g. "why didn't it find any jobs?".
 
 ## Getting a newer version
-1. Download the ZIP again and unzip it to a new folder.
-2. Copy your `profile` and `workspace` folders from your old folder into the new one.
-3. Open the new folder in VS Code and type `/job-setup`. It checks everything and installs anything new.
+Type **`/jobpilot-update`**. Claude tells you what's new and updates JobPilot in place. Your resumes, profile and
+jobs are never touched, and it keeps a backup so you can say "undo the update" if something seems off.
+When a new version is out, `/job-find` mentions it at the start.
+
+On a version from before `/jobpilot-update` existed, update once by hand: download the ZIP again, unzip it to a
+new folder, copy your `profile` and `workspace` folders into it, open the new folder in VS Code and type
+`/job-setup`.
 
 ## Feedback, problems and ideas
 Type **`/job-feedback`** in Claude Code and describe it in your own words. Claude writes it up and opens it on

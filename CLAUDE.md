@@ -6,7 +6,7 @@ run entirely from Claude Code (VS Code extension or terminal) on their Claude su
 ## How it is organized
 - `jobpilot/` Python package; the CLI is `uv run jobpilot <command>` (if `uv` isn't on PATH, use
   `~/.local/bin/uv` or `%USERPROFILE%\.local\bin\uv.exe`). Code owns ordering, state and validation.
-- `.claude/skills/` the user-facing commands: /job-setup, /job-find, /job-review, /job-apply, /job-status, /job-usage, /job-add-source, /job-feedback.
+- `.claude/skills/` the user-facing commands: /job-setup, /job-find, /job-review, /job-apply, /job-status, /job-usage, /job-add-source, /job-feedback, /jobpilot-update.
 - `.claude/agents/job-processor.md` the per-job agent used by /job-find (one agent per job, runs on Sonnet).
 - `config/` shipped defaults (sources, company career boards, big-company list, pricing).
 - `profile/` the user's resumes, knowledge base, preferences, source choices. PRIVATE, git-ignored.
@@ -19,5 +19,8 @@ run entirely from Claude Code (VS Code extension or terminal) on their Claude su
 - Job state only moves through `uv run jobpilot complete|fail|retry|set-stage` - never edit state.json by hand.
 - Nothing is submitted to an employer unless the user approved that job on the review page.
 - Talk to the user in plain language; they may not be technical. Don't show raw JSON unless asked.
-- All our commands are prefixed `job-` so they never clash with Claude Code's built-in commands; keep it that way for new ones.
+- Job commands start with `job-`; commands that maintain JobPilot itself start with `jobpilot-`. Both prefixes keep
+  them from clashing with Claude Code's built-in commands; keep it that way for new ones.
+- Work on a branch, test, merge to main, then release by tagging (see "Releases" in DESIGN.md). Users only get tagged
+  releases through /jobpilot-update, so bump `version` in pyproject.toml to match the tag.
 - See DESIGN.md for the architecture.

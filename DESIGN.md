@@ -99,3 +99,16 @@ billed per token. `estimate` uses the average of the last runs (or starting assu
    MCP) and needs real-world testing per hiring system (Greenhouse, Lever and Ashby first).
 5. ☐ Scheduled runs (optional; needs the Claude CLI or a cloud routine), follow-up reminders, Gmail drafts
    for founder emails.
+
+## Releases and updates
+- Work on a branch, test with a small `/job-find 5` in your own copy, open a PR, merge to `main`.
+- To release: bump `version` in `pyproject.toml`, commit, tag `vX.Y.Z` on `main`, push the tag, and publish a GitHub
+  release for it with short plain-language notes (users see them). Only releases reach users; `main` doesn't.
+- `/jobpilot-update` → `jobpilot update` (`update.py`): reads the latest release from the public GitHub API, downloads
+  its source zip, backs up every file it replaces or removes to `workspace/.cache/backup-*`, and installs the new
+  files. `profile/`, `workspace/`, `.venv/`, `.tools/`, `.git/` and `.claude/settings.local.json` are never touched.
+  Files the previous release installed (recorded in `workspace/.cache/installed_files.json`) and the new one
+  dropped are removed. `--rollback` undoes the last update. A git checkout refuses to update (use `git pull`).
+- `doctor` checks for a newer release at most once a day and points to `/jobpilot-update`. The repo must be public
+  for this to work without any GitHub sign-in.
+

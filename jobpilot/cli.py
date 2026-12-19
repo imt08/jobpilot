@@ -44,6 +44,12 @@ def cmd_doctor(a):
     line((paths.PROFILE / "preferences.yaml").exists(), "Preferences (profile/preferences.yaml)", "run /job-setup")
     en = [k for k, v in config.sources().items() if v.get("enabled")]
     line(bool(en), f"Enabled sources: {', '.join(en) or 'none'}", "pick sources - run /job-setup")
+    from . import update
+    u = update.check(cached=True)
+    if u.get("newer"):
+        line(False, f"JobPilot {u['current']} - version {u['latest']} is available", "(optional) type /jobpilot-update")
+    else:
+        line(True, f"JobPilot {u['current']}" + (" (latest)" if "latest" in u else " (couldn't check for updates)"))
     print("\nREADY" if ok else "\nNOT READY - fix the items marked --")
 
 
@@ -103,6 +109,35 @@ def cmd_fail(a):
 def cmd_retry(a):
     pipeline.retry(a.job_id)
     print("requeued")
+
+
+def cmd_update(a):
+    from . import update
+    if a.rollback:
+        print(f"Restored the files from {update.rollback()}. Run `uv run jobpilot doctor` to check everything.")
+        return
+    if a.check:
+        u = update.check()
+        if "error" in u:
+            print(f"Installed: {u['current']}. Couldn't check for a newer version: {u['error']}")
+        elif u["newer"]:
+            notes = u["notes"] or "(no notes)"
+            print(f"Installed: {u['current']}. Newer version available: {u['latest']}\n\nWhat's new:\n{notes}")
+        else:
+            print(f"Installed: {u['current']} - this is the latest version.")
+        return
+    try:
+        r = update.install(force=a.force)
+    except RuntimeError as e:
+        print(f"Couldn't update: {e}")
+        sys.exit(1)
+    if r.get("up_to_date"):
+        print(f"Already on the latest version ({r['from']}).")
+        return
+    notes = r["notes"] or "(no notes)"
+    print(f"Updated JobPilot {r['from']} -> {r['to']}: {len(r['changed'])} file(s) changed, {len(r['removed'])} removed.\n"
+          f"Your profile/ and workspace/ were not touched. Backup of the old files: {r['backup']}\n"
+          f"(undo with: uv run jobpilot update --rollback)\n\nWhat's new:\n{notes}")
 
 
 def cmd_status(a):
@@ -272,6 +307,11 @@ def main(argv=None):
     sub.add_parser("sources").set_defaults(f=cmd_sources)
     x = sub.add_parser("companies", help="the company index: list | backfill (from earlier jobs) | share (maintainer: local -> config/)")
     x.add_argument("action", choices=["list", "backfill", "share"]); x.add_argument("names", nargs="*"); x.set_defaults(f=cmd_companies)
+    x = sub.add_parser("update", help="install the latest JobPilot release (never touches profile/ or workspace/)")
+    x.add_argument("--check", action="store_true", help="only say whether a newer version exists")
+    x.add_argument("--rollback", action="store_true", help="undo the last update")
+    x.add_argument("--force", action="store_true", help="reinstall even if up to date / in a git checkout")
+    x.set_defaults(f=cmd_update)
     sub.add_parser("apply-queue").set_defaults(f=cmd_apply_queue)
     x = sub.add_parser("set-stage"); x.add_argument("job_id"); x.add_argument("stage", choices=store.ALL_STAGES); x.add_argument("--note"); x.set_defaults(f=cmd_set_stage)
     a = p.parse_args(argv)
