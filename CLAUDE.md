@@ -16,6 +16,8 @@ run entirely from Claude Code (VS Code extension or terminal) on their Claude su
 - Never commit or share anything in `profile/` or `workspace/`. Never send the user's personal data anywhere
   except the application forms the user approved.
 - Facts about the user come only from `profile/`. Never invent experience, numbers or skills.
+- Renaming or reshaping a setting in `profile/`: keep reading the old form in code, and add a migration in
+  `jobpilot/migrate.py` (doctor applies it to every user's profile). Never make users edit settings by hand.
 - Job state only moves through `uv run jobpilot complete|fail|retry|set-stage` - never edit state.json by hand.
 - Nothing is submitted to an employer unless the user approved that job on the review page.
 - Talk to the user in plain language; they may not be technical. Don't show raw JSON unless asked.

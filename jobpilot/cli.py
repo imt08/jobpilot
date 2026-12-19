@@ -21,6 +21,9 @@ def cmd_doctor(a):
         ok &= bool(good) or fix.startswith("(optional)")
         print(f"[{'ok' if good else '--'}] {label}" + ("" if good else f"  -> {fix}"))
 
+    from . import migrate
+    for note in migrate.apply():  # bring settings files up to date after an update
+        print(f"[ok] Updated your settings - {note}")
     line(sys.version_info >= (3, 10), f"Python {sys.version.split()[0]}", "needs Python 3.10+")
     try:
         from playwright.sync_api import sync_playwright
@@ -51,6 +54,15 @@ def cmd_doctor(a):
     else:
         line(True, f"JobPilot {u['current']}" + (" (latest)" if "latest" in u else " (couldn't check for updates)"))
     print("\nREADY" if ok else "\nNOT READY - fix the items marked --")
+
+
+def cmd_migrate(a):
+    from . import migrate
+    notes = migrate.apply()
+    for n in notes:
+        print(f"- {n}")
+    if not notes:
+        print("settings are up to date")
 
 
 def cmd_init_profile(a):
@@ -305,6 +317,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="jobpilot")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor").set_defaults(f=cmd_doctor)
+    sub.add_parser("migrate", help="bring profile settings up to date (doctor does this automatically)").set_defaults(f=cmd_migrate)
     x = sub.add_parser("init-profile"); x.add_argument("--sample", action="store_true"); x.add_argument("--force", action="store_true"); x.set_defaults(f=cmd_init_profile)
     x = sub.add_parser("discover"); x.add_argument("--limit", type=int); x.add_argument("--only", nargs="*"); x.add_argument("--dry-run", action="store_true"); x.set_defaults(f=cmd_discover)
     sub.add_parser("next").set_defaults(f=cmd_next)

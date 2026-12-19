@@ -114,4 +114,9 @@ billed per token. `estimate` uses the average of the last runs (or starting assu
   dropped are removed. `--rollback` undoes the last update. A git checkout refuses to update (use `git pull`).
 - `doctor` checks for a newer release at most once a day and points to `/jobpilot-update`. The repo must be public
   for this to work without any GitHub sign-in.
+- Settings upgrades (`migrate.py`): when a release renames or reshapes a setting in `profile/`, a numbered
+  migration edits the user's file line by line (values and comments kept, file backed up to
+  `workspace/.cache/profile-backup-*`). `doctor` applies pending ones, so they run right after `/jobpilot-update`
+  and at the start of every `/job-find`. Applied ids are recorded in `profile/.migrations.json`. Code keeps
+  reading the old form too, so nothing breaks before the migration has run.
 
