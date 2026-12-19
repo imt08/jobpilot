@@ -70,7 +70,7 @@ interview.
 | Source | Method | Status |
 |---|---|---|
 | Company career boards (Greenhouse/Lever/Ashby) | official public JSON APIs | working, default on (18 Indian companies verified) |
-| Instahyre | public JSON API | working, default on |
+| Instahyre | public JSON API | **broken** since Dec 2026 (API removed), off; needs a browser-based source |
 | Cutshort | listing pages + schema.org JobPosting | working, default on |
 | YC jobs (India) | public page data | working, default on |
 | LinkedIn | logged-out guest pages | working, **opt-in** (terms of service) |
@@ -97,7 +97,7 @@ billed per token. `estimate` uses the average of the last runs (or starting assu
 
 ## Phases
 1. ✅ Setup flow, knowledge base, preferences, sources, review page
-2. ✅ Sources: ATS boards, Instahyre, Cutshort, YC, LinkedIn (opt-in), Naukri (browser, opt-in)
+2. ✅ Sources: ATS boards, Cutshort, YC, LinkedIn (opt-in), Naukri (browser, opt-in); Instahyre broke in Dec 2026
 3. ✅ Pipeline: state machine, validation, logging, digest, usage
 4. ◐ Apply: assisted mode works; form filling requires browser-control tools (Claude in Chrome / Playwright
    MCP) and needs real-world testing per hiring system (Greenhouse, Lever and Ashby first).

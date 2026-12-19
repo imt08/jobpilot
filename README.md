@@ -4,9 +4,10 @@ Finds jobs in India, tailors your resume and cover letter for each one, and keep
 page. It runs inside **Claude Code in VS Code** on your Claude subscription. You don't need an API key or a
 terminal.
 
-- Searches company career pages, Instahyre, Cutshort and YC startups (LinkedIn and Naukri are optional).
-- For every matching job it summarizes the role, researches the company, scores your fit, and makes a
-  tailored resume and cover letter. It only uses facts you gave it.
+- Searches company career pages, Cutshort and YC startups (LinkedIn and Naukri are optional), using a search
+  plan Claude writes from your profile and you approve.
+- Checks each job against your profile first. Only the ones that fit get company research and a tailored
+  resume and cover letter. It only uses facts you gave it.
 - **Big companies** are flagged for you to apply yourself. **Early-stage startups** come with founder
   contacts and a draft email.
 - Nothing is submitted until you approve it on the review page.
@@ -18,7 +19,8 @@ terminal.
 3. Your resume, ideally as **Word (.docx)** or **LaTeX (.tex)**. A PDF works but can't be tailored.
 
 ## Get started (about 15 minutes)
-1. Download this project (green **Code** button → **Download ZIP**) and unzip it.
+1. Download the latest version from this repo's **Releases** page (on the right): under **Assets**, pick
+   **Source code (zip)**, then unzip it.
 2. In VS Code: **File → Open Folder…** and pick the unzipped folder.
 3. Open the Claude Code panel and type **`/job-setup`**. Claude installs what's needed, reads your resume and asks
    you a few questions to build your profile.
@@ -51,12 +53,15 @@ runs actually used, measured from Claude Code's own logs. To use less, lower `go
 
 ## Your data
 Your resumes, profile and job history stay in the `profile/` and `workspace/` folders on your computer and
-are never uploaded to this project. Claude reads them to do the work, the same way it reads anything you
-share in a chat.
+are never uploaded to this project. Nobody else using JobPilot can see them, including whoever shared it with
+you. Claude reads them to do the work, the same way it reads anything you share in a chat.
+
+## Using job sites responsibly
+JobPilot reads public job listings at a slow, polite pace and backs off when a site asks it to. LinkedIn and
+Naukri are off by default because their terms don't allow automated access; turn them on only if you accept
+that. Applications are only ever submitted for jobs you approved, with information from your own profile.
 
 ## Good to know
-- **Your data stays with you.** Each person's resumes, profile and job history live only in their own copy.
-  Nobody else using JobPilot can see them, including whoever shared it with you.
 - **First run:** use `/job-find 3`. Check your usage with Claude Code's `/usage` before and after, so you know
   what a run costs you.
 - **Big companies** are never applied to automatically. You get a tailored resume and cover letter to use
@@ -71,7 +76,7 @@ Type **`/jobpilot-update`**. Claude tells you what's new and updates JobPilot in
 jobs are never touched, and it keeps a backup so you can say "undo the update" if something seems off.
 When a new version is out, `/job-find` mentions it at the start.
 
-On a version from before `/jobpilot-update` existed, update once by hand: download the ZIP again, unzip it to a
+On a version from before `/jobpilot-update` existed, update once by hand: download the latest release, unzip it to a
 new folder, copy your `profile` and `workspace` folders into it, open the new folder in VS Code and type
 `/job-setup`.
 

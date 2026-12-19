@@ -62,7 +62,7 @@ NOT READY until the plan has been reviewed.
 
 ## 6. Job sources -> `profile/sources.yaml`
 Run `uv run jobpilot sources`, explain each in one line, and ask which to use. Defaults ON: company career
-pages, Instahyre, Cutshort, YC startups. Opt-in with the caveat:
+pages, Cutshort, YC startups. Sites marked `broken` don't work right now - leave them off. Opt-in with the caveat:
 - LinkedIn: public listings only, no login used; LinkedIn's terms disallow scraping.
 - Naukri: opens a visible browser window during searches; may need a one-time captcha.
 Sites marked `planned` aren't built yet - offer `/job-add-source <site>`.

@@ -6,10 +6,11 @@ ats_boards:
   method: api
   note: "Company career pages on Greenhouse/Lever/Ashby (official public APIs). Company list: config/companies.yaml"
 instahyre:
-  enabled: true
-  status: working
+  enabled: false
+  status: broken
   method: api
   per_query: 40
+  note: "Instahyre removed its public search API (Dec 2026) - needs a browser-based source. Ask Claude: /job-add-source instahyre"
 cutshort:
   enabled: true
   status: working
