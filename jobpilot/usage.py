@@ -51,12 +51,13 @@ def _epoch(ts: str) -> float | None:
 
 
 def _step_bounds(state: dict) -> tuple[float, float]:
-    """When a job left the fit step and the company step (from its stage history)."""
+    """When a job left the fit step and the company step (from its stage history).
+    A job closed by the fit check stays in "fit" to the end, including the agent's closing message."""
     inf = float("inf")
     fit_end = comp_end = inf
     for h in state.get("history", []):
         t = _epoch(h.get("at", "")) or inf
-        if h["stage"] in (store.SCREENED, store.LOW_FIT, store.ANALYZED) and fit_end == inf:
+        if h["stage"] in (store.SCREENED, store.ANALYZED) and fit_end == inf:
             fit_end = t
         if h["stage"] == store.ANALYZED and comp_end == inf:
             comp_end = t
