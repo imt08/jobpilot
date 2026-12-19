@@ -6,10 +6,11 @@ ats_boards:
   method: api
   note: "Company career pages on Greenhouse/Lever/Ashby (official public APIs). Company list: config/companies.yaml"
 instahyre:
-  enabled: true
-  status: working
+  enabled: false
+  status: broken
   method: api
   per_query: 40
+  note: "Instahyre removed its public search API (Dec 2026) - needs a browser-based source. Ask Claude: /job-add-source instahyre"
 cutshort:
   enabled: true
   status: working
@@ -24,7 +25,8 @@ linkedin:
   enabled: false
   status: working
   method: scrape
-  pages_per_query: 1
+  pages_per_query: 1   # ~10 results per page, per keyword and city. LinkedIn blocks quickly - keep this low
+  cooldown_minutes: 120  # after LinkedIn says "too many requests", leave it alone this long
   note: "Logged-out public listings only (no account used). LinkedIn's terms disallow scraping - opt in knowingly."
 naukri:
   enabled: false

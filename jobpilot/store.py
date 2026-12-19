@@ -3,7 +3,10 @@
 Each job lives in workspace/jobs/<job_id>/ with:
   state.json          machine-readable state (stage, flag, decision, history...)
   jd.md               the job description as scraped (agents read this, not the live URL)
-  analysis.json       written by the job agent (summary, company, fit, flag, founders...)
+  fit.json            step 1 (agent): JD details + fit score, no web research
+  company.json        step 2 (agent, or filled by code from the company index): company facts, flag, founders
+  tailor.json         step 3 (agent): which base resume was tailored
+  analysis.json       code merges the three above - the review page reads this
   summary.md          human-readable summary, rendered from analysis.json by code
   resume.*            tailored resume (docx edits applied by code / tex edited by agent)
   changes.md          every resume change + the knowledge-base fact it came from
@@ -24,10 +27,11 @@ from typing import Any
 from . import paths
 
 # ---- stages -------------------------------------------------------------------------------
-NEW = "new"                      # discovered, JD saved; waiting for the job agent
-ANALYZED = "analyzed"            # analysis.json accepted; waiting for tailoring
+NEW = "new"                      # discovered, JD saved; waiting for the fit check
+SCREENED = "screened"            # fit check passed; waiting for company research
+ANALYZED = "analyzed"            # company known; waiting for tailoring
 READY = "ready_for_review"       # resume + cover letter rendered; waiting for the user
-LOW_FIT = "low_fit"              # analyzed, below min fit score; nothing more to do
+LOW_FIT = "low_fit"              # closed by the fit check; nothing more to do
 NEEDS_ATTENTION = "needs_attention"  # an automated step failed repeatedly
 # user decisions / apply lifecycle
 APPROVED = "approved"            # user approved: Claude may submit it
@@ -41,9 +45,9 @@ INTERVIEW = "interview"
 OFFER = "offer"
 REJECTED = "rejected"
 
-AGENT_STAGES = (NEW, ANALYZED)
+AGENT_STAGES = (NEW, SCREENED, ANALYZED)
 MAX_ATTEMPTS = 2
-ALL_STAGES = [NEW, ANALYZED, READY, LOW_FIT, NEEDS_ATTENTION, APPROVED, SELF_APPLY, DISMISSED,
+ALL_STAGES = [NEW, SCREENED, ANALYZED, READY, LOW_FIT, NEEDS_ATTENTION, APPROVED, SELF_APPLY, DISMISSED,
               APPLYING, APPLIED, NEEDS_YOU, INTERVIEW, OFFER, REJECTED]
 
 
@@ -127,9 +131,15 @@ def save_run(run: dict) -> None:
     (paths.RUNS / "current.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
 
 
-def start_run() -> dict:
-    run = {"id": datetime.now().strftime("%Y%m%d-%H%M%S"), "started_at": now(), "started_epoch": time.time(),
-           "phase": "starting", "finished_at": None, "notes": []}
+def start_run(target: int | None = None, check_limit: int | None = None) -> dict:
+    """target = good jobs (passing the fit check) to find; check_limit = most jobs to fit-check."""
+    rid = datetime.now().strftime("%Y%m%d-%H%M%S")
+    n = 1
+    while (paths.RUNS / f"{rid}{'' if n == 1 else f'-{n}'}.json").exists():  # two runs in the same second
+        n += 1
+    rid = rid if n == 1 else f"{rid}-{n}"
+    run = {"id": rid, "started_at": now(), "started_epoch": time.time(),
+           "phase": "starting", "finished_at": None, "notes": [], "target": target, "check_limit": check_limit}
     save_run(run)
     event("run_start", run=run["id"])
     return run

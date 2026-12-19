@@ -1,16 +1,20 @@
-# What to search for. /job-setup fills this in with you - edit any time.
+# What to search for. /job-setup writes your search plan with you from your profile - edit any time,
+# or say "update my search plan" to have Claude redo it.
 search:
-  keywords: ["backend engineer", "software engineer"]   # each one is searched on every source
-  locations: ["Bangalore", "Remote"]                     # Bangalore also matches Bengaluru, etc.
-  experience_years: 3
-  include_title_words: ["engineer", "developer", "sde"]  # a job title must contain one of these
-  exclude_title_words: ["intern", "manager", "director", "principal", "sales", "qa", "sdet"]
-  exclude_companies: []                                  # never show these
+  keywords: []              # 3-5 searches, e.g. "performance marketing", "backend engineer golang"
+  locations: []             # e.g. ["Bangalore", "Remote"] - Bangalore also matches Bengaluru, etc.
+  experience_years:
+  include_title_words: []   # a job title must contain one of these (empty = any title)
+  exclude_title_words: []   # titles with any of these words are skipped before any AI reads them
+  exclude_companies: []     # never show these
   max_age_days: 14                                       # ignore older postings
 limits:
-  max_new_jobs_per_run: 50     # how many new jobs to analyze per /job-find (more = more usage). `/job-find 20` overrides it once.
+  good_jobs_per_run: 5         # /job-find keeps going until this many jobs pass the fit check. `/job-find 10` overrides it once.
+  max_checks_per_good_job: 5   # safety limit: check at most 5x as many jobs (25 for 5 good ones), so a run can't run away
   max_parallel_agents: 5       # jobs processed at the same time
-  min_fit_score: 60            # below this a job is closed as "low fit" (no resume/letter made)
+  min_fit_score: 60            # below this a job is closed as "low fit" (no research, resume or letter)
+  close_on_seniority_mismatch: true   # also close jobs clearly above or below your level, even if the skills match
+  company_info_max_age_days: 90       # re-check a company's size/funding/founders after this many days
 flags:
   big_company_min_employees: 1000          # >= this -> BIG_CO (you apply yourself)
   startup_max_employees: 100               # <= this -> STARTUP (find founders, draft email)

@@ -49,10 +49,9 @@ def status_payload() -> dict:
     counts: dict[str, int] = {}
     for j in jobs:
         counts[j["stage"]] = counts.get(j["stage"], 0) + 1
-    from .config import preferences
+    from .config import good_jobs_target
     run = store.current_run()
-    per_run = preferences()["limits"]["max_new_jobs_per_run"]
-    return {"counts": counts, "total": len(jobs), "run": run, "estimate": usage.estimate(per_run)}
+    return {"counts": counts, "total": len(jobs), "run": run, "estimate": usage.estimate(good_jobs_target())}
 
 
 def export_csv() -> str:

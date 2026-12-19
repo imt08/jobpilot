@@ -1,12 +1,16 @@
 ---
 name: job-setup
-description: First-time setup and profile changes - installs requirements, imports the user's resumes, builds their knowledge base by reading the resumes and interviewing them, sets job preferences and job sources. Use for /job-setup, "set me up", "update my profile/preferences/sources", "add a resume".
+description: First-time setup and profile changes - installs requirements, imports the user's resumes, builds their knowledge base by reading the resumes and interviewing them, sets job preferences, writes their search plan (keywords + title filters) and picks job sources. Use for /job-setup, "set me up", "update my profile/preferences/sources", "add a resume", and on its own for "update my search plan / keywords" or "write my search plan".
 ---
 
 # /job-setup - get a new user ready (assume they are not technical)
 
 Talk in plain language, one small step at a time. Never ask them to open a terminal - you run everything.
 Ask at most 3-4 questions per message. Skip steps that are already done (`uv run jobpilot doctor` shows them).
+
+**Only the search plan?** If the user already finished setup and just wants their search plan written or
+updated ("update my search plan", "change my keywords", or /job-find offered it), do ONLY step 5b - don't
+re-interview them or redo anything else.
 
 ## 1. Install requirements
 - Check `uv --version` (Windows fallback: `$env:USERPROFILE\.local\bin\uv.exe --version`).
@@ -43,13 +47,22 @@ Ask: "Do you want to try it first with a sample profile (fictional person), or s
 - Read it back as a short summary and ask "Anything wrong or missing?"
 
 ## 5. Preferences -> `profile/preferences.yaml`
-Ask: target roles/titles (2-4 search keywords), cities (+ remote?), years of experience, titles to avoid,
-companies to avoid, and how many new jobs per run (default 50, which can take most of a usage session; explain more jobs = more usage).
-Fill `include_title_words`/`exclude_title_words` sensibly from their answers.
+Ask: what roles they're after (in their words - you turn it into keywords in 5b), cities (+ remote?), years
+of experience, roles or titles they definitely don't want, companies to avoid, and how many good jobs they want per run (`good_jobs_per_run`, default 5: /job-find keeps
+checking jobs until that many pass the fit check, up to 5x as many checks; more = more usage).
+Ask whether to skip jobs that are clearly above or below their level even when the skills match
+(`limits.close_on_seniority_mismatch`, default yes - say no if they want to see stretch roles too).
+
+## 5b. Search plan -> `search.keywords`, `include_title_words`, `exclude_title_words`
+Read `.claude/skills/job-setup/search-plan-guide.md` and follow it. Build the plan from the knowledge base
+(skills.md, experience.md, about.md) plus their answers in step 5 - for their field, not tech defaults.
+Show it (side by side with the current one if they have one), with one line of reasoning per list, and save
+it only after they agree. Record `search.plan` as the guide says. This step is required - doctor reports
+NOT READY until the plan has been reviewed.
 
 ## 6. Job sources -> `profile/sources.yaml`
 Run `uv run jobpilot sources`, explain each in one line, and ask which to use. Defaults ON: company career
-pages, Instahyre, Cutshort, YC startups. Opt-in with the caveat:
+pages, Cutshort, YC startups. Sites marked `broken` don't work right now - leave them off. Opt-in with the caveat:
 - LinkedIn: public listings only, no login used; LinkedIn's terms disallow scraping.
 - Naukri: opens a visible browser window during searches; may need a one-time captcha.
 Sites marked `planned` aren't built yet - offer `/job-add-source <site>`.

@@ -7,9 +7,10 @@ search:
   exclude_companies: []
   max_age_days: 21
 limits:
-  max_new_jobs_per_run: 4
+  good_jobs_per_run: 4
   max_parallel_agents: 2
   min_fit_score: 55
+  close_on_seniority_mismatch: true
 flags:
   big_company_min_employees: 1000
   startup_max_employees: 100
