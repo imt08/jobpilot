@@ -24,7 +24,8 @@ linkedin:
   enabled: false
   status: working
   method: scrape
-  pages_per_query: 2   # ~10 results per page, per keyword and city
+  pages_per_query: 1   # ~10 results per page, per keyword and city. LinkedIn blocks quickly - keep this low
+  cooldown_minutes: 120  # after LinkedIn says "too many requests", leave it alone this long
   note: "Logged-out public listings only (no account used). LinkedIn's terms disallow scraping - opt in knowingly."
 naukri:
   enabled: false

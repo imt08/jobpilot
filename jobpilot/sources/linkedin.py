@@ -9,7 +9,7 @@ from urllib.parse import quote_plus
 
 from bs4 import BeautifulSoup
 
-from .base import Listing, Source, html_to_text
+from .base import Blocked, Listing, Source, html_to_text
 
 SEARCH = ("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
           "?keywords={kw}&location={loc}&f_TPR=r{secs}&start={start}")
@@ -18,7 +18,7 @@ DETAIL = "https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{id}"
 
 class LinkedIn(Source):
     name = "linkedin"
-    polite_delay = (2.0, 4.0)
+    polite_delay = (3.0, 6.0)  # LinkedIn blocks fast bursts
 
     def search(self, prefs: dict) -> list[Listing]:
         s = prefs["search"]
@@ -26,6 +26,13 @@ class LinkedIn(Source):
         pages = int(self.cfg.get("pages_per_query", 1))
         locs = [l for l in s.get("locations", []) if l.lower() != "remote"] or ["India"]
         out: list[Listing] = []
+        try:
+            self._search(s, locs, secs, pages, out)
+        except Blocked as e:  # keep what we already have; don't keep knocking
+            self.errors.append(f"{e} - kept the {len(out)} jobs found before that")
+        return out
+
+    def _search(self, s: dict, locs: list, secs: int, pages: int, out: list) -> None:
         for kw in s.get("keywords", []):
             for loc in locs:
                 start = 0
@@ -37,7 +44,6 @@ class LinkedIn(Source):
                     start += len(cards)
                     if not cards:
                         break
-        return out
 
     def _parse(self, page: str) -> list[Listing]:
         soup = BeautifulSoup(page, "html.parser")

@@ -9,15 +9,41 @@ from datetime import datetime, timedelta, timezone
 
 from . import config, store
 from .sources import REGISTRY
-from .sources.base import Listing, location_ok
+from .sources.base import Blocked, Listing, location_ok
+from . import paths
 
 
 def title_ok(title: str, s: dict) -> bool:
     t = (title or "").lower()
-    if any(re.search(rf"\b{re.escape(w.lower())}\b", t) for w in s.get("exclude_title_words", [])):
+    # whole-word match that also works for words starting/ending in symbols: .net, c#, c++
+    if any(re.search(rf"(?<![a-z0-9]){re.escape(w.lower())}(?![a-z0-9])", t) for w in s.get("exclude_title_words", [])):
         return False
     inc = s.get("include_title_words") or []
     return not inc or any(w.lower() in t for w in inc)
+
+
+# ---- sites that asked us to slow down: remembered so the next run doesn't knock again too soon --------
+def _blocks_file():
+    return paths.CACHE / "source_blocks.json"
+
+
+def _blocked_until(name: str) -> str | None:
+    try:
+        until = json.loads(_blocks_file().read_text(encoding="utf-8")).get(name, 0)
+    except (OSError, ValueError):
+        return None
+    return datetime.fromtimestamp(until).strftime("%H:%M") if until > time.time() else None
+
+
+def _set_blocked(name: str, minutes: int) -> str:
+    try:
+        d = json.loads(_blocks_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    d[name] = time.time() + minutes * 60
+    paths.CACHE.mkdir(parents=True, exist_ok=True)
+    _blocks_file().write_text(json.dumps(d), encoding="utf-8")
+    return datetime.fromtimestamp(d[name]).strftime("%H:%M")
 
 
 def _too_old(posted: str, max_days: int) -> bool:
@@ -56,6 +82,13 @@ def run(limit: int | None = None, only: list[str] | None = None, dry_run: bool =
         if only and name not in only:
             continue
         if not cfg.get("enabled") or name not in REGISTRY:
+            continue
+        until = _blocked_until(name)
+        if until:
+            msg = f"{name}: skipped - it asked us to slow down; trying again after {until}"
+            summary["sources"][name] = {"skipped": msg}
+            summary["errors"].append(msg)
+            print(f"[discover] {msg}", flush=True)
             continue
         src = REGISTRY[name](cfg)
         opened.append(src)
@@ -108,10 +141,18 @@ def run(limit: int | None = None, only: list[str] | None = None, dry_run: bool =
         if dry_run:
             summary["created"].append(f"{l.company} | {l.title} | {l.location} | {l.source}")
             continue
+        if getattr(src, "blocked", False):  # don't keep knocking; not saved, so it's found again next time
+            summary.setdefault("blocked_jds", {}).setdefault(l.source, 0)
+            summary["blocked_jds"][l.source] += 1
+            continue
         try:
             jd = src.fetch_jd(l)
             if len(jd) < 300:
                 raise RuntimeError("job description too short / unreadable")
+        except Blocked:
+            summary.setdefault("blocked_jds", {}).setdefault(l.source, 0)
+            summary["blocked_jds"][l.source] += 1
+            continue
         except Exception as e:
             summary["errors"].append(f"JD fetch failed ({l.source}) {l.company} - {l.title}: {e}")
             store.event("jd_error", source=l.source, url=l.url, error=str(e))
@@ -134,6 +175,11 @@ def run(limit: int | None = None, only: list[str] | None = None, dry_run: bool =
     for src in opened:  # close browser-based sources
         if hasattr(src, "close"):
             src.close()
+        if getattr(src, "blocked", False):
+            after = _set_blocked(src.name, int(src.cfg.get("cooldown_minutes", 120)))
+            n = (summary.get("blocked_jds") or {}).get(src.name, 0)
+            summary["errors"].append(f"{src.name}: asked us to slow down - pausing it until {after}"
+                                     + (f"; {n} job(s) it found will be picked up then" if n else ""))
 
     if not dry_run:
         store.save_seen(seen)

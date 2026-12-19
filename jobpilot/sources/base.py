@@ -37,6 +37,10 @@ class Listing:
         return asdict(self)
 
 
+class Blocked(Exception):
+    """The site asked us to slow down (HTTP 429, or LinkedIn's 999). Stop calling it for this run."""
+
+
 class Source:
     name = "base"
     polite_delay = (1.0, 2.5)    # seconds between requests to the same site
@@ -45,6 +49,8 @@ class Source:
         self.cfg = cfg or {}
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": UA, "Accept-Language": "en-IN,en;q=0.9"})
+        self.blocked = False
+        self.errors: list[str] = []
 
     # -- to implement ------------------------------------------------------------------------
     def search(self, prefs: dict) -> list[Listing]:
@@ -58,7 +64,12 @@ class Source:
     # -- helpers -----------------------------------------------------------------------------
     def get(self, url: str, **kw) -> requests.Response:
         time.sleep(random.uniform(*self.polite_delay))
+        if self.blocked:
+            raise Blocked(f"{self.name} is blocking requests for now")
         r = self.session.get(url, timeout=25, **kw)
+        if r.status_code in (429, 999):
+            self.blocked = True
+            raise Blocked(f"{self.name} asked us to slow down (too many requests)")
         r.raise_for_status()
         return r
 
