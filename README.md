@@ -86,3 +86,9 @@ GitHub for you to submit. It never includes your resume or personal details.
 
 You can also post directly in the repo's **Issues** tab: **New issue**, then pick *Something's broken*,
 *Idea or request*, or *General feedback*.
+
+## License
+Copyright (C) 2026 Mahendra. JobPilot is free software: you can use, share and change it under the terms of
+the [GNU General Public License v3](LICENSE) or (at your option) any later version. If you share a changed
+version, it must be under the same license, with its source code available.
+
