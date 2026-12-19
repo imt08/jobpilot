@@ -25,9 +25,12 @@
 ```
 /job-find
  ├─ doctor + estimate
- ├─ run-start
+ ├─ run-start --target N     N = good jobs wanted; check limit = N × max_checks_per_good_job
  ├─ discover:  sources → title/location/age/exclude filters → dedupe (seen.json) → fetch JD → job folder [new]
- ├─ loop: `next` → job-processor agents (N in parallel)
+ │             queues up to (check limit − jobs already queued); leftovers from earlier runs go first
+ ├─ loop: `next` → job-processor agents (in parallel). Code decides how many new jobs to start (enough to
+ │        likely cover the good jobs still needed, at the recent pass rate) and stops at the target, the
+ │        check limit, or an empty queue. Unchecked jobs stay queued [new] for the next run.
  │     1 fit check (JD + knowledge base, NO web) → fit.json → complete fit
  │           → code closes it if score < min_fit_score, wrong role, wrong location, or (setting) wrong seniority ──► [low_fit]
  │           → otherwise ──► [screened]; if the company index already has fresh, complete facts, code fills

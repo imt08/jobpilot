@@ -8,6 +8,11 @@ models:
   default:           {input: 4.00, output: 20.00, cache_read: 0.20}
 # Starting assumptions for estimates, replaced by your real averages once a run has finished.
 defaults:
+  steps:            # per-step costs (API-equivalent $) and how many checked jobs pass the fit check
+    fit_usd: 0.05       # every checked job
+    company_usd: 0.04   # jobs that pass (skipped when the company is already in the index)
+    tailor_usd: 0.06    # jobs that pass: resume + cover letter
+    pass_rate: 0.3
   per_job:          # one job agent: read JD + KB, research company, tailor resume + letter
     model: claude-sonnet-5-5
     input: 8000

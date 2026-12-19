@@ -11,6 +11,7 @@ analysis.json, which code merges from fit.json + company.json + tailor.json.
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -24,13 +25,52 @@ FIT_KB_SKIP = ("stories.md", "answers.md")  # not needed to judge fit (used late
 
 
 # ---- what needs doing -------------------------------------------------------------------------
-def pending(limit: int | None = None) -> list[dict]:
-    todo = []
-    for s in store.all_jobs():
-        if s["stage"] in store.AGENT_STAGES:
-            todo.append({"id": s["id"], "company": s["company"], "title": s["title"], "stage": s["stage"],
-                         "step": STEP_OF[s["stage"]]})
-    return todo[:limit] if limit else todo
+def _passed_fit(s: dict) -> bool:
+    return any(h["stage"] in (store.SCREENED, store.ANALYZED) for h in s.get("history", []))
+
+
+def progress(run: dict | None = None, jobs: list[dict] | None = None) -> dict:
+    """Where the current run stands against its target of good jobs."""
+    run = run or store.current_run() or {}
+    jobs = jobs if jobs is not None else store.all_jobs()
+    target = run.get("target") or config.good_jobs_target()
+    cap = run.get("check_limit") or config.check_limit(target)
+    mine = [j for j in jobs if j.get("fit_run") and j.get("fit_run") == run.get("id")]
+    return {"target": target, "check_limit": cap, "checked": sum(1 for j in mine if j["stage"] != store.NEW),
+            "handed_out": len(mine), "passed": sum(1 for j in mine if _passed_fit(j)),
+            "queued": sum(1 for j in jobs if j["stage"] == store.NEW and j.get("fit_run") != run.get("id"))}
+
+
+def next_batch() -> dict:
+    """Jobs that need an agent now, and whether the run is done. Code decides when to stop:
+    once `target` jobs passed the fit check, or `check_limit` jobs were handed out, or the queue is empty.
+    Jobs already past the fit check are always finished. Queued jobs not needed stay for the next run."""
+    run = store.current_run() or {}
+    jobs = store.all_jobs()
+    par = int(config.preferences()["limits"]["max_parallel_agents"])
+    p = progress(run, jobs)
+    item = lambda s: {"id": s["id"], "company": s["company"], "title": s["title"], "stage": s["stage"],
+                      "step": STEP_OF[s["stage"]]}
+    later = [s for s in jobs if s["stage"] in (store.SCREENED, store.ANALYZED)]
+    waiting = [s for s in jobs if s["stage"] == store.NEW and s.get("fit_run") == run.get("id")]  # agent didn't finish
+    need = p["target"] - p["passed"] - len(waiting)
+    room = p["check_limit"] - p["handed_out"]
+    from .usage import pass_rate  # most jobs fail the fit check: start enough to likely cover what's still needed
+    want = math.ceil(need / max(pass_rate(), 0.05)) if need > 0 else 0
+    give = max(0, min(par - len(later) - len(waiting), want, room))
+    queue = sorted((s for s in jobs if s["stage"] == store.NEW and s.get("fit_run") != run.get("id")),
+                   key=lambda s: s.get("queued_at") or 0)
+    fresh = queue[:give]
+    for s in fresh:  # claim them for this run
+        s.update(fit_run=run.get("id"), handed_at=store.now())
+        store.save(s)
+    batch = [item(s) for s in later + waiting + fresh]
+    done = None
+    if not batch:
+        p = progress(run)
+        done = ("target" if p["passed"] >= p["target"] else "check_limit" if p["handed_out"] >= p["check_limit"]
+                else "queue_empty")
+    return {"jobs": batch, "progress": progress(run), "done": done}
 
 
 def _rel(p) -> str:

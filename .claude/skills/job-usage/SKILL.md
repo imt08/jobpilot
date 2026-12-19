@@ -14,5 +14,5 @@ description: Show how much Claude usage the job runs consumed (measured from Cla
    - The per-step split: the fit check runs for every job (no web, should be cheap); company research and
      resume + letter run only for jobs that pass. Company research is skipped when the company is already
      in the company index. If company research (founder lookups) dominates, say so.
-   - Levers: fewer jobs per run (`max_new_jobs_per_run`), a higher `min_fit_score`, tighter keywords and
+   - Levers: fewer good jobs per run (`good_jobs_per_run`) or a lower check limit (`max_checks_per_good_job`), a higher `min_fit_score`, tighter keywords and
      exclude words (fewer poor matches reach the fit check). /job-find and the job agents run on Sonnet.

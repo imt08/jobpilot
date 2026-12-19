@@ -28,12 +28,14 @@ class LinkedIn(Source):
         out: list[Listing] = []
         for kw in s.get("keywords", []):
             for loc in locs:
-                for p in range(pages):
+                start = 0
+                for _ in range(pages):  # LinkedIn returns ~10 cards per page; `start` is a result offset
                     r = self.get(SEARCH.format(kw=quote_plus(kw), loc=quote_plus(loc + ", India" if loc.lower() != "india" else loc),
-                                               secs=secs, start=p * 25))
+                                               secs=secs, start=start))
                     cards = self._parse(r.text)
                     out += cards
-                    if len(cards) < 10:
+                    start += len(cards)
+                    if not cards:
                         break
         return out
 

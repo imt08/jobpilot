@@ -44,7 +44,8 @@ Ask: "Do you want to try it first with a sample profile (fictional person), or s
 
 ## 5. Preferences -> `profile/preferences.yaml`
 Ask: target roles/titles (2-4 search keywords), cities (+ remote?), years of experience, titles to avoid,
-companies to avoid, and how many new jobs per run (default 50, which can take most of a usage session; explain more jobs = more usage).
+companies to avoid, and how many good jobs they want per run (`good_jobs_per_run`, default 5: /job-find keeps
+checking jobs until that many pass the fit check, up to 5x as many checks; more = more usage).
 Ask whether to skip jobs that are clearly above or below their level even when the skills match
 (`limits.close_on_seniority_mismatch`, default yes - say no if they want to see stretch roles too).
 Fill `include_title_words`/`exclude_title_words` sensibly from their answers.

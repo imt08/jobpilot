@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import traceback
 from datetime import datetime, timedelta, timezone
 
@@ -38,11 +39,16 @@ def _too_old(posted: str, max_days: int) -> bool:
 def run(limit: int | None = None, only: list[str] | None = None, dry_run: bool = False) -> dict:
     prefs = config.preferences()
     s = prefs["search"]
-    limit = limit or prefs["limits"]["max_new_jobs_per_run"]
+    if limit is None:  # fill the queue up to what this run may check
+        run = store.current_run() or {}
+        cap = run.get("check_limit") or config.check_limit(config.good_jobs_target(prefs), prefs)
+        queued = sum(1 for j in store.all_jobs() if j["stage"] == store.NEW and j.get("fit_run") != run.get("id"))
+        limit = max(0, cap - queued)
     excluded = {config.normalize_company(c) for c in s.get("exclude_companies", [])}
     seen = store.load_seen()
     summary = {"sources": {}, "created": [], "filtered_out": 0, "duplicates": 0, "errors": []}
-    store.update_run(phase="discovery")
+    if not dry_run:
+        store.update_run(phase="discovery")
 
     candidates: list[tuple[object, Listing]] = []
     opened: list[object] = []
@@ -75,12 +81,14 @@ def run(limit: int | None = None, only: list[str] | None = None, dry_run: bool =
             for e in getattr(src, "errors", []):
                 summary["errors"].append(f"{name}: {e}")
             summary["sources"][name] = stats
-            store.event("source_done", source=name, **stats)
+            if not dry_run:
+                store.event("source_done", source=name, **stats)
             print(f"[discover] {name}: {stats['found']} found, {kept} match your filters", flush=True)
         except Exception as e:
             summary["sources"][name] = {"error": str(e)}
             summary["errors"].append(f"{name}: {e}")
-            store.event("source_error", source=name, error=str(e), trace=traceback.format_exc()[-1500:])
+            if not dry_run:
+                store.event("source_error", source=name, error=str(e), trace=traceback.format_exc()[-1500:])
             print(f"[discover] {name}: FAILED - {e}", flush=True)
 
     # newest first, round-robin across sources so one source can't take every slot
@@ -112,7 +120,7 @@ def run(limit: int | None = None, only: list[str] | None = None, dry_run: bool =
         d = store.job_dir(job_id)
         d.mkdir(parents=True, exist_ok=True)
         (d / "jd.md").write_text(jd, encoding="utf-8")
-        state = {"id": job_id, "title": l.title, "company": l.company, "location": l.location, "url": l.url,
+        state = {"id": job_id, "queued_at": time.time(), "title": l.title, "company": l.company, "location": l.location, "url": l.url,
                  "apply_url": l.apply_url or l.url, "source": l.source, "source_id": l.source_id, "posted": l.posted,
                  "source_extra": l.extra, "discovered_at": store.now(), "run_id": (store.current_run() or {}).get("id"),
                  "flag": None, "fit": None, "decision": None, "attempts": {}, "notes": "", "next_action": "",
@@ -129,6 +137,8 @@ def run(limit: int | None = None, only: list[str] | None = None, dry_run: bool =
 
     if not dry_run:
         store.save_seen(seen)
+    if dry_run:  # a preview must not touch the run record or the log
+        return summary
     store.event("discovery_done", created=len(summary["created"]), filtered_out=summary["filtered_out"],
                 duplicates=summary["duplicates"], errors=len(summary["errors"]))
     store.update_run(phase="discovered", discovery=summary)

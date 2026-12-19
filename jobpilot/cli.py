@@ -82,8 +82,7 @@ def cmd_discover(a):
 
 
 def cmd_next(a):
-    todo = pipeline.pending(a.limit)
-    print(json.dumps(todo, indent=1))
+    print(json.dumps(pipeline.next_batch(), indent=1))
 
 
 def cmd_brief(a):
@@ -167,10 +166,14 @@ def cmd_status(a):
 def cmd_run_start(a):
     r = store.current_run()
     if r and not r.get("finished_at") and not a.force:
-        print(f"Resuming unfinished run {r['id']} (pass --force to start fresh)")
+        p = pipeline.progress(r)
+        print(f"Resuming unfinished run {r['id']}: {p['passed']}/{p['target']} good jobs found, "
+              f"{p['handed_out']}/{p['check_limit']} checked (pass --force to start fresh)")
         return
-    r = store.start_run()
-    print(f"Started run {r['id']}")
+    prefs = config.preferences()
+    target = a.target or config.good_jobs_target(prefs)
+    r = store.start_run(target, config.check_limit(target, prefs))
+    print(f"Started run {r['id']}: looking for {target} good job(s), checking at most {r['check_limit']}.")
 
 
 def cmd_run_end(a):
@@ -178,10 +181,18 @@ def cmd_run_end(a):
     if not run:
         print("no run")
         return
-    jobs = [j for j in store.all_jobs() if j.get("run_id") == run["id"]]
-    entry = usage.record_run(run)
+    alljobs = store.all_jobs()
+    jobs = [j for j in alljobs if run["id"] in (j.get("run_id"), j.get("fit_run"))]
+    prog = pipeline.progress(run, alljobs)
+    entry = usage.record_run(run, checked=prog["checked"], passed=prog["passed"])
     by = lambda st: [j for j in jobs if j["stage"] == st]
-    lines = [f"# Run {run['id']} digest", ""]
+    why = ("reached the target" if prog["passed"] >= prog["target"] else
+           "stopped at the check limit" if prog["handed_out"] >= prog["check_limit"] else "ran out of new jobs")
+    lines = [f"# Run {run['id']} digest", "",
+             f"**Good jobs:** {prog['passed']} of {prog['target']} wanted · checked {prog['checked']} "
+             f"(limit {prog['check_limit']}) · {why}"]
+    if prog["queued"]:
+        lines.append(f"Waiting in the queue for the next run: {prog['queued']} job(s) found but not checked yet")
     disc = run.get("discovery") or {}
     if disc:
         lines.append("**Sources:** " + ", ".join(
@@ -196,7 +207,8 @@ def cmd_run_end(a):
     if lf:
         lines += ["", f"## Skipped as low fit ({len(lf)})"] + [
             f"- {j['company']} - {j['title']} (fit {j.get('fit')}){_closed_note(j)}" for j in lf]
-    na = [j for j in jobs if j["stage"] in (store.NEEDS_ATTENTION, *store.AGENT_STAGES)]
+    na = [j for j in jobs if j["stage"] in (store.NEEDS_ATTENTION, *store.AGENT_STAGES)
+          and not (j["stage"] == store.NEW and j.get("fit_run") != run["id"])]
     if na:
         lines += ["", f"## Not finished ({len(na)})"] + [f"- {j['company']} - {j['title']}: {j['stage']} {j.get('error', '')}" for j in na]
     errs = disc.get("errors") or []
@@ -249,11 +261,14 @@ def cmd_usage(a):
 
 
 def cmd_estimate(a):
-    n = a.jobs or config.preferences()["limits"]["max_new_jobs_per_run"]
+    n = a.jobs or config.good_jobs_target()
     e = usage.estimate(n)
-    print(f"Estimate for {n} job(s) - based on {e['basis']}:\n"
-          f"  per job: ~${e['per_job_usd']} API-equivalent (~{usage.fmt_tokens(e['per_job_tokens'])} tokens, mostly cache reads)\n"
-          f"  run overhead: ~${e['run_overhead_usd']}\n  total: ~${e['total_usd']}\n"
+    print(f"Estimate for {n} good job(s) - based on {e['basis']}:\n"
+          f"  about {e['pass_rate_pct']}% of checked jobs pass the fit check, so expect ~{e['expected_checks']} checks "
+          f"(at most {e['check_limit']})\n"
+          f"  fit check ~${e['fit_usd']} per job checked; company + resume + letter ~${e['good_job_usd']} per good job; "
+          f"run overhead ~${e['run_overhead_usd']}\n"
+          f"  total: ~${e['total_usd']} API-equivalent (up to ~${e['max_usd']} if it has to check the limit)\n"
           f"On Pro/Max you're not charged per token; big runs can hit the plan's 5-hour limit - check /usage.")
 
 
@@ -292,13 +307,14 @@ def main(argv=None):
     sub.add_parser("doctor").set_defaults(f=cmd_doctor)
     x = sub.add_parser("init-profile"); x.add_argument("--sample", action="store_true"); x.add_argument("--force", action="store_true"); x.set_defaults(f=cmd_init_profile)
     x = sub.add_parser("discover"); x.add_argument("--limit", type=int); x.add_argument("--only", nargs="*"); x.add_argument("--dry-run", action="store_true"); x.set_defaults(f=cmd_discover)
-    x = sub.add_parser("next"); x.add_argument("--limit", type=int); x.set_defaults(f=cmd_next)
+    sub.add_parser("next").set_defaults(f=cmd_next)
     x = sub.add_parser("brief"); x.add_argument("job_id"); x.set_defaults(f=cmd_brief)
     x = sub.add_parser("complete"); x.add_argument("job_id"); x.add_argument("step", choices=["fit", "company", "tailor", "analyze"]); x.set_defaults(f=cmd_complete)
     x = sub.add_parser("fail"); x.add_argument("job_id"); x.add_argument("reason"); x.set_defaults(f=cmd_fail)
     x = sub.add_parser("retry"); x.add_argument("job_id"); x.set_defaults(f=cmd_retry)
     x = sub.add_parser("status"); x.add_argument("--json", action="store_true"); x.set_defaults(f=cmd_status)
-    x = sub.add_parser("run-start"); x.add_argument("--force", action="store_true"); x.set_defaults(f=cmd_run_start)
+    x = sub.add_parser("run-start"); x.add_argument("--force", action="store_true")
+    x.add_argument("--target", type=int, help="good jobs to find (default: good_jobs_per_run)"); x.set_defaults(f=cmd_run_start)
     sub.add_parser("run-end").set_defaults(f=cmd_run_end)
     x = sub.add_parser("usage"); x.add_argument("--run", action="store_true", help="only the current/last run"); x.set_defaults(f=cmd_usage)
     x = sub.add_parser("estimate"); x.add_argument("--jobs", type=int); x.set_defaults(f=cmd_estimate)

@@ -22,8 +22,9 @@ terminal.
 2. In VS Code: **File → Open Folder…** and pick the unzipped folder.
 3. Open the Claude Code panel and type **`/job-setup`**. Claude installs what's needed, reads your resume and asks
    you a few questions to build your profile.
-4. Type **`/job-find 10`** to find jobs and prepare applications. The number is how many new jobs to prepare this
-   time. Start with 10. Plain `/job-find` prepares up to 50, which can take most of a Claude usage session.
+4. Type **`/job-find 3`** to find jobs and prepare applications. The number is how many **good** jobs you want:
+   Claude keeps checking jobs until that many fit you (checking at most 5x as many), then tailors a resume and
+   cover letter for each. Plain `/job-find` looks for 5.
 5. Type **`/job-review`** to go through them. Approve, apply yourself, or dismiss each one.
 6. Type **`/job-apply`** to submit the ones you approved.
 
@@ -33,7 +34,7 @@ All JobPilot commands start with `/job`. Type `/job` in the Claude Code panel to
 | Type | What it does |
 |---|---|
 | `/job-setup` | First-time setup, or update your resumes, profile, preferences and job sites |
-| `/job-find` or `/job-find 10` | Find new jobs and prepare resumes and cover letters (the number = how many jobs this time; default 50) |
+| `/job-find` or `/job-find 3` | Find good jobs and prepare resumes and cover letters (the number = how many good jobs you want; default 5) |
 | `/job-review` | Open the review page |
 | `/job-apply` | Submit the applications you approved |
 | `/job-status` | Where everything stands, and upcoming follow-ups |
@@ -45,7 +46,7 @@ All JobPilot commands start with `/job`. Type `/job` in the Claude Code panel to
 ## Usage and cost
 On Pro or Max you are **not charged per job**. Runs count toward your plan's usage limits. Each job takes
 about the same work as a long chat, and `/job-find` shows an estimate before it starts. `/job-usage` shows what
-runs actually used, measured from Claude Code's own logs. To use less, lower `max_new_jobs_per_run` in
+runs actually used, measured from Claude Code's own logs. To use less, lower `good_jobs_per_run` in
 `profile/preferences.yaml` or raise `min_fit_score`.
 
 ## Your data
@@ -56,7 +57,7 @@ share in a chat.
 ## Good to know
 - **Your data stays with you.** Each person's resumes, profile and job history live only in their own copy.
   Nobody else using JobPilot can see them, including whoever shared it with you.
-- **First run:** use `/job-find 10`. Check your usage with Claude Code's `/usage` before and after, so you know
+- **First run:** use `/job-find 3`. Check your usage with Claude Code's `/usage` before and after, so you know
   what a run costs you.
 - **Big companies** are never applied to automatically. You get a tailored resume and cover letter to use
   yourself (a referral helps a lot).

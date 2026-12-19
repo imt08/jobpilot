@@ -8,7 +8,8 @@ search:
   exclude_companies: []                                  # never show these
   max_age_days: 14                                       # ignore older postings
 limits:
-  max_new_jobs_per_run: 50     # how many new jobs to analyze per /job-find (more = more usage). `/job-find 20` overrides it once.
+  good_jobs_per_run: 5         # /job-find keeps going until this many jobs pass the fit check. `/job-find 10` overrides it once.
+  max_checks_per_good_job: 5   # safety limit: check at most 5x as many jobs (25 for 5 good ones), so a run can't run away
   max_parallel_agents: 5       # jobs processed at the same time
   min_fit_score: 60            # below this a job is closed as "low fit" (no research, resume or letter)
   close_on_seniority_mismatch: true   # also close jobs clearly above or below your level, even if the skills match

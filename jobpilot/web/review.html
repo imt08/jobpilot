@@ -225,7 +225,7 @@ const FLAGS={
  STARTUP:{name:"Early-stage startup",color:"var(--start)",why:"An early-stage startup. A short personal email to a founder usually works better than the form, so a draft is below."},
  SKIP:{name:"Not a match",color:"var(--ink-3)",why:"Claude thinks this one isn't a good match."},
 };
-const STAGE={new:"Checking the fit",screened:"Looking up the company",analyzed:"Writing resume & letter",ready_for_review:"Ready for review",needs_you:"Needs your help",
+const STAGE={new:"Waiting to be checked",screened:"Looking up the company",analyzed:"Writing resume & letter",ready_for_review:"Ready for review",needs_you:"Needs your help",
  approved:"Approved",applying:"Claude is applying",self_apply:"You'll apply",applied:"Applied",interview:"Interviewing",offer:"Offer 🎉",
  rejected:"Rejected",low_fit:"Low fit",dismissed:"Dismissed",needs_attention:"Something went wrong"};
 const SOURCE={ats_boards:"Company careers page",instahyre:"Instahyre",cutshort:"Cutshort",yc_jobs:"Y Combinator jobs",
@@ -266,11 +266,11 @@ function visible(){
 
 function renderMeta(){
   const st=S.status,r=st.run||{},c=st.counts||{},e=st.estimate||{};
-  const working=(c.new||0)+(c.screened||0)+(c.analyzed||0);
+  const working=S.jobs.filter(j=>(j.stage==="new"&&j.fit_run&&j.fit_run===r.id)||j.stage==="screened"||j.stage==="analyzed").length;
   $("#meta").innerHTML=[
     working&&!r.finished_at?`<span class="live">Claude is preparing ${working} job${working>1?"s":""}</span>`:"",
     r.id?`<span>Last search: <b>${esc(fmtDate(r.started_at))}</b></span>`:`<span>No searches yet. Type <b>/job-find</b> in Claude Code</span>`,
-    e.total_usd!=null?`<span title="Measured from your past runs. On a Pro/Max plan you aren't billed per job; this counts toward your plan's usage limit.">Next run: about <b>$${e.total_usd}</b> of usage (${e.jobs} jobs)</span>`:"",
+    e.total_usd!=null?`<span title="Measured from your past runs. On a Pro/Max plan you aren't billed per job; this counts toward your plan's usage limit.">Next run: about <b>$${e.total_usd}</b> of usage (${e.jobs} good jobs)</span>`:"",
   ].filter(Boolean).join("");
 }
 function renderTiles(){

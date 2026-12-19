@@ -131,9 +131,15 @@ def save_run(run: dict) -> None:
     (paths.RUNS / "current.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
 
 
-def start_run() -> dict:
-    run = {"id": datetime.now().strftime("%Y%m%d-%H%M%S"), "started_at": now(), "started_epoch": time.time(),
-           "phase": "starting", "finished_at": None, "notes": []}
+def start_run(target: int | None = None, check_limit: int | None = None) -> dict:
+    """target = good jobs (passing the fit check) to find; check_limit = most jobs to fit-check."""
+    rid = datetime.now().strftime("%Y%m%d-%H%M%S")
+    n = 1
+    while (paths.RUNS / f"{rid}{'' if n == 1 else f'-{n}'}.json").exists():  # two runs in the same second
+        n += 1
+    rid = rid if n == 1 else f"{rid}-{n}"
+    run = {"id": rid, "started_at": now(), "started_epoch": time.time(),
+           "phase": "starting", "finished_at": None, "notes": [], "target": target, "check_limit": check_limit}
     save_run(run)
     event("run_start", run=run["id"])
     return run

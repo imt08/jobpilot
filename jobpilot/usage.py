@@ -10,6 +10,7 @@ Check your remaining plan allowance with /usage in Claude Code.
 from __future__ import annotations
 
 import json
+import math
 import re
 from datetime import datetime
 from pathlib import Path
@@ -147,10 +148,11 @@ def _history_file() -> Path:
     return paths.WORKSPACE / "usage_history.json"
 
 
-def record_run(run: dict) -> dict:
+def record_run(run: dict, checked: int | None = None, passed: int | None = None) -> dict:
     m = measure(since=run.get("started_epoch"))
     jobs = len(m["per_job"])
     entry = {"run": run["id"], "jobs": jobs, "coordinator": m["coordinator"], "agents": m["agents"], "per_step": m["per_step"],
+             "checked": checked, "passed": passed,
              "per_job_avg": ({k: v / jobs for k, v in m["agents"].items()} if jobs else None)}
     hist = json.loads(_history_file().read_text()) if _history_file().exists() else []
     hist = [h for h in hist if h["run"] != run["id"]] + [entry]
@@ -158,30 +160,49 @@ def record_run(run: dict) -> dict:
     return entry
 
 
-def estimate(n_jobs: int) -> dict:
-    """Projected usage for a run processing n_jobs, from your real history if available."""
+def _per_job(hist: list[dict], step: str) -> float | None:
+    usd = sum(h["per_step"][step]["usd"] for h in hist if h.get("per_step"))
+    n = sum(h["per_step"][step]["jobs"] for h in hist if h.get("per_step"))
+    return usd / n if n else None
+
+
+def pass_rate() -> float:
+    """Share of checked jobs that passed the fit check in your recent runs (or the starting assumption)."""
     hist = json.loads(_history_file().read_text()) if _history_file().exists() else []
-    hist = [h for h in hist if h.get("jobs")]
+    recent = [h for h in hist if h.get("checked")][-5:]
+    checked = sum(h["checked"] for h in recent)
+    passed = sum(h.get("passed") or 0 for h in recent)
+    return passed / checked if checked and passed else config.pricing().get("defaults", {}).get("steps", {}).get("pass_rate", 0.3)
+
+
+def estimate(target: int) -> dict:
+    """Projected usage for a run looking for `target` good jobs: every checked job costs a fit check, every
+    good job also costs company research + resume + letter. From your real history when there is some."""
+    hist = json.loads(_history_file().read_text()) if _history_file().exists() else []
+    recent = [h for h in hist if h.get("jobs")][-5:]
     d = config.pricing().get("defaults", {})
-    if hist:
-        recent = hist[-5:]
-        jobs = sum(h["jobs"] for h in recent)
-        per_job_usd = sum(h["agents"]["usd"] for h in recent) / jobs
-        per_job_tok = sum(h["agents"]["input"] + h["agents"]["output"] + h["agents"]["cache_read"] + h["agents"]["cache_write"]
-                          for h in recent) / jobs
-        per_run_usd = sum(h["coordinator"]["usd"] for h in recent) / len(recent)
-        basis = f"average of your last {len(recent)} run(s) ({jobs} jobs)"
+    st = d.get("steps", {})
+    fit = _per_job(recent, "fit") or st.get("fit_usd", 0.05)
+    good = (_per_job(recent, "company") or st.get("company_usd", 0.04)) + (_per_job(recent, "tailor") or st.get("tailor_usd", 0.06))
+    checked = sum(h.get("checked") or 0 for h in recent)
+    passed = sum(h.get("passed") or 0 for h in recent)
+    rate = pass_rate()
+    if recent:
+        overhead = sum(h["coordinator"]["usd"] for h in recent) / len(recent)
+        basis = f"your last {len(recent)} run(s)" + (f" ({passed} of {checked} checked jobs passed)" if checked else "")
     else:
-        pj, pr = d["per_job"], d["per_run"]
-        u = lambda x: {"input_tokens": x["input"], "output_tokens": x["output"], "cache_read_input_tokens": x["cache_read"],
-                       "cache_creation_input_tokens": x["cache_write"], "cache_creation": {"ephemeral_1h_input_tokens": x["cache_write"]}}
-        per_job_usd = cost(u(pj), pj["model"])
-        per_job_tok = pj["input"] + pj["output"] + pj["cache_read"] + pj["cache_write"]
-        per_run_usd = cost(u(pr), pr["model"])
+        pr = d["per_run"]
+        overhead = cost({"input_tokens": pr["input"], "output_tokens": pr["output"], "cache_read_input_tokens": pr["cache_read"],
+                         "cache_creation_input_tokens": pr["cache_write"],
+                         "cache_creation": {"ephemeral_1h_input_tokens": pr["cache_write"]}}, pr["model"])
         basis = "starting assumptions (no finished runs yet)"
-    return {"jobs": n_jobs, "basis": basis, "per_job_usd": round(per_job_usd, 3),
-            "per_job_tokens": int(per_job_tok), "run_overhead_usd": round(per_run_usd, 3),
-            "total_usd": round(per_run_usd + n_jobs * per_job_usd, 2)}
+    cap = config.check_limit(target)
+    checks = min(cap, math.ceil(target / max(rate, 0.01)))
+    return {"jobs": target, "basis": basis, "pass_rate_pct": round(rate * 100), "expected_checks": checks,
+            "check_limit": cap, "fit_usd": round(fit, 3), "good_job_usd": round(good, 3),
+            "run_overhead_usd": round(overhead, 2),
+            "total_usd": round(overhead + checks * fit + target * good, 2),
+            "max_usd": round(overhead + cap * fit + target * good, 2)}
 
 
 def fmt_tokens(n: float) -> str:

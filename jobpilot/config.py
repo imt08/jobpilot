@@ -34,7 +34,7 @@ DEFAULT_PREFS: dict = {
         "max_age_days": 14,
     },
     "limits": {
-        "max_new_jobs_per_run": 50,
+        "max_checks_per_good_job": 5,
         "max_parallel_agents": 5,
         "min_fit_score": 60,
         "close_on_seniority_mismatch": True,
@@ -60,6 +60,21 @@ def _merge(base: dict, over: dict) -> dict:
 
 def preferences() -> dict:
     return _merge(DEFAULT_PREFS, load_yaml(paths.PROFILE / "preferences.yaml", {}))
+
+
+DEFAULT_GOOD_JOBS = 5
+
+
+def good_jobs_target(prefs: dict | None = None) -> int:
+    """How many good jobs (passing the fit check) /job-find aims for when no number is given.
+    `max_new_jobs_per_run` is the old name of this setting."""
+    lim = (prefs or preferences())["limits"]
+    return int(lim.get("good_jobs_per_run") or lim.get("max_new_jobs_per_run") or DEFAULT_GOOD_JOBS)
+
+
+def check_limit(target: int, prefs: dict | None = None) -> int:
+    """Most jobs one run may fit-check while looking for `target` good ones."""
+    return target * int((prefs or preferences())["limits"]["max_checks_per_good_job"])
 
 
 def sources() -> dict:

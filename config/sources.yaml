@@ -24,7 +24,7 @@ linkedin:
   enabled: false
   status: working
   method: scrape
-  pages_per_query: 1
+  pages_per_query: 2   # ~10 results per page, per keyword and city
   note: "Logged-out public listings only (no account used). LinkedIn's terms disallow scraping - opt in knowingly."
 naukri:
   enabled: false
